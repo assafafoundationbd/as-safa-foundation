@@ -92,5 +92,50 @@ a {
 
 </div>
 
-</body>
+</body><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
+const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+document.getElementById("signupForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const name = document.getElementById("name").value;
+  const phone = document.getElementById("phone").value;
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+  const category = document.getElementById("category").value;
+  const fee = Number(document.getElementById("fee").value);
+
+  if (fee < 10) {
+    alert("মাসিক চাঁদা সর্বনিম্ন ১০ টাকা হতে হবে।");
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email: email,
+    password: password,
+    options: {
+      data: {
+        full_name: name,
+        phone: phone,
+        category: category,
+        monthly_fee: fee
+      }
+    }
+  });
+
+  if (error) {
+    alert(error.message);
+  } else {
+    alert("নিবন্ধন সফল হয়েছে। ইমেইল যাচাই করুন।");
+  }
+});
+</script>
 </html>
