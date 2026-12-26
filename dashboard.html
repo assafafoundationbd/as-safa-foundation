@@ -167,9 +167,9 @@ await db.from("profiles")
 .eq("id",user.id)
 .maybeSingle();
 
-if(profileError) {
-console.error(profileError);
-return;
+if(profileError){
+  alert("প্রোফাইল লোড হয়নি: " + profileError.message);
+  return;
 }
 
 if(profile) {
