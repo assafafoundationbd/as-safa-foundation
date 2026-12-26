@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Member Registration | As-Safa Foundation</title>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 body {
   font-family: Arial, sans-serif;
@@ -21,13 +23,8 @@ body {
   border-radius: 12px;
   box-shadow: 0 2px 12px #ccc;
 }
-h2 {
-  text-align: center;
-  color: #14532d;
-}
-p {
-  text-align: center;
-}
+h2 { text-align: center; color: #14532d; }
+p { text-align: center; }
 input, select {
   width: 100%;
   padding: 12px;
@@ -45,9 +42,7 @@ button {
   border-radius: 7px;
   font-size: 16px;
 }
-a {
-  color: #14532d;
-}
+a { color: #14532d; }
 </style>
 </head>
 
@@ -82,45 +77,46 @@ a {
 <input type="number" id="fee" min="10" value="10" required>
 
 <button type="submit">Create Account</button>
-
 </form>
 
 <p>আগে থেকেই সদস্য?
 <a href="login.html">লগইন করুন</a></p>
 
 <p><a href="index.html">হোম পেজে ফিরে যান</a></p>
-
+<p id="message"></p>
 </div>
-
-</body><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
 const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
 
-const supabaseClient = window.supabase.createClient(
+const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
 document.getElementById("signupForm").addEventListener("submit", async function(e) {
+
   e.preventDefault();
 
-  const name = document.getElementById("name").value;
-  const phone = document.getElementById("phone").value;
-  const email = document.getElementById("email").value;
+  const message = document.getElementById("message");
+  message.innerText = "নিবন্ধন হচ্ছে...";
+
+  const name = document.getElementById("name").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   const category = document.getElementById("category").value;
   const fee = Number(document.getElementById("fee").value);
 
   if (fee < 10) {
-    alert("মাসিক চাঁদা সর্বনিম্ন ১০ টাকা হতে হবে।");
+    message.innerText = "মাসিক চাঁদা সর্বনিম্ন ১০ টাকা হতে হবে।";
     return;
   }
 
-  const { data, error } = await supabaseClient.auth.signUp({
-    email: email,
-    password: password,
+  const { data, error } = await db.auth.signUp({
+    email,
+    password,
     options: {
       data: {
         full_name: name,
@@ -132,10 +128,38 @@ document.getElementById("signupForm").addEventListener("submit", async function(
   });
 
   if (error) {
-    alert(error.message);
-  } else {
-    alert("নিবন্ধন সফল হয়েছে। ইমেইল যাচাই করুন।");
+    message.innerText = error.message;
+    return;
   }
+
+  if (!data.user) {
+    message.innerText = "নিবন্ধন সম্পন্ন হয়নি। আবার চেষ্টা করুন।";
+    return;
+  }
+
+  if (data.session) {
+    const { error: profileError } = await db
+      .from("profiles")
+      .upsert({
+        id: data.user.id,
+        full_name: name,
+        phone: phone,
+        email: email,
+        category: category,
+        monthly_fee: fee
+      });
+
+    if (profileError) {
+      message.innerText = "প্রোফাইল সংরক্ষণে সমস্যা: " + profileError.message;
+      return;
+    }
+  }
+
+  message.innerText =
+    "নিবন্ধন সফল হয়েছে। ইমেইল যাচাই করে লগইন করুন।";
+
 });
 </script>
+
+</body>
 </html>
