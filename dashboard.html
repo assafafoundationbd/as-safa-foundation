@@ -113,29 +113,26 @@ min="10" placeholder="টাকার পরিমাণ লিখুন" requir
 <label>পেমেন্ট মাধ্যম</label>
 <select id="method" required>
 <option value="">নির্বাচন করুন</option>
-<option>bKash</option>
-<option>Nagad</option>
-<option>Rocket</option>
-<option>Visa / MasterCard</option>
+<option value="bKash">bKash</option>
+<option value="Rocket">Rocket</option>
+<option value="Nagad">Nagad</option>
 </select>
 
-<button type="submit">পেমেন্ট করুন</button>
+<div class="notice">
+<p><b>টাকা পাঠানোর নম্বর:</b></p>
+<p>bKash: 01312405348</p>
+<p>Rocket: 017104020841</p>
+<p>Nagad: 01710402084</p>
+<p>উপরের নম্বরে Send Money করে Transaction ID জমা দিন।</p>
+</div>
+
+<label>Transaction ID</label>
+<input type="text" id="transactionId"
+placeholder="Transaction ID লিখুন" required>
+
+<button type="submit">পেমেন্টের তথ্য জমা দিন</button>
+
 </form>
-
-<p class="notice">
-পেমেন্ট সুবিধা চালুর জন্য অনলাইন পেমেন্ট গেটওয়ে সংযুক্ত করা প্রয়োজন।
-</p>
-</div>
-
-<div class="card">
-<h3>লেনদেনের ইতিহাস</h3>
-<p>আপনার লেনদেনের তথ্য এখানে দেখা যাবে।</p>
-<div id="transactions"></div>
-</div>
-
-<button class="logout" onclick="logout()">Logout</button>
-
-</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
