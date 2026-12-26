@@ -163,7 +163,7 @@ user.email;
 
 const {data:profile,error:profileError} =
 await db.from("profiles")
-.select(.select("full_name, member_id, category, monthly_fee")
+.select("full_name, member_id, category, monthly_fee")
 .eq("id",user.id)
 .maybeSingle();
 
