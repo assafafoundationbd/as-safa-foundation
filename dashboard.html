@@ -152,7 +152,7 @@ async function loadDashboard() {
 
 const {data:{user},error} =
 await db.auth.getUser();
-
+alert("User check: " + (user ? user.email : "No user"));
 if(error || !user) {
 window.location.href = "login.html";
 return;
