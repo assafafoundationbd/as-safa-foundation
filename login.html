@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - As-Safa Foundation</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #eaf2ec;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.box {
+  background: white;
+  padding: 30px;
+  border-radius: 15px;
+  width: 85%;
+  max-width: 350px;
+  text-align: center;
+}
+
+h2 { color: #14532d; }
+
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 10px 0;
+  box-sizing: border-box;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+}
+
+button {
+  width: 100%;
+  padding: 13px;
+  background: #14532d;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  font-size: 16px;
+  margin-top: 10px;
+}
+
+a { color: #14532d; }
+#message { margin-top: 15px; }
+</style>
+</head>
+
+<body>
+
+<div class="box">
+<h2>As-Safa Foundation</h2>
+<p>সদস্য লগইন</p>
+
+<form id="loginForm">
+<input type="email" id="email" placeholder="আপনার ইমেইল" required>
+
+<input type="password" id="password" placeholder="পাসওয়ার্ড" required>
+
+<button type="submit">Login</button>
+</form>
+
+<p id="message"></p>
+
+<p>অ্যাকাউন্ট নেই?
+<a href="signup.html">নিবন্ধন করুন</a>
+</p>
+</div>
+
+<script>
+const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+document.getElementById("loginForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const message = document.getElementById("message");
+  message.innerText = "লগইন হচ্ছে...";
+
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    message.innerText = "লগইন ব্যর্থ: " + error.message;
+    return;
+  }
+
+  message.innerText = "লগইন সফল হয়েছে!";
+
+  setTimeout(() => {
+    window.location.href = "index.html";
+  }, 1000);
+});
+</script>
+
+</body>
+</html>
