@@ -193,10 +193,41 @@ window.location.href = "login.html";
 }
 
 document.getElementById("paymentForm")
-.addEventListener("submit",function(e){
-e.preventDefault();
+.addEventListener("submit", async function(e) {
+    e.preventDefault();
 
-alert("অনলাইন পেমেন্ট গেটওয়ে এখনো সংযুক্ত করা হয়নি।");
+    const { data: { user }, error: userError } = await db.auth.getUser();
+
+    if (userError || !user) {
+        alert("আবার লগইন করুন।");
+        return;
+    }
+
+    const paymentType = document.getElementById("paymentType").value;
+    const amount = Number(document.getElementById("amount").value);
+    const paymentMethod = document.getElementById("method").value;
+    const transactionId = document.getElementById("transactionId").value.trim();
+
+    if (amount < 10 || !transactionId) {
+        alert("সঠিক তথ্য দিন। সর্বনিম্ন ১০ টাকা জমা দিতে হবে।");
+        return;
+    }
+
+    const { error } = await db.from("payment_requests").insert({
+        user_id: user.id,
+        payment_type: paymentType,
+        amount: amount,
+        payment_method: paymentMethod,
+        transaction_id: transactionId
+    });
+
+    if (error) {
+        alert("তথ্য জমা হয়নি: " + error.message);
+        return;
+    }
+
+    alert("পেমেন্টের তথ্য জমা হয়েছে। অ্যাডমিন যাচাই করবেন।");
+    this.reset();
 });
 
 loadDashboard();
