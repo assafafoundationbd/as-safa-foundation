@@ -51,9 +51,18 @@ button {
     padding: 10px 15px;
     border-radius: 5px;
     margin: 5px;
+    cursor: pointer;
 }
 .reject {
     background: #b42318;
+}
+input, select {
+    width: 100%;
+    padding: 10px;
+    box-sizing: border-box;
+    margin-top: 7px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
 }
 @media(max-width: 400px) {
     .summary h3 { font-size: 12px; }
@@ -92,6 +101,32 @@ button {
 </div>
 
 <div class="card">
+    <h3>নতুন আয় / ব্যয় যোগ করুন</h3>
+
+    <label>লেনদেনের ধরন:</label>
+    <select id="transactionType">
+        <option value="income">আয়</option>
+        <option value="expense">ব্যয়</option>
+    </select>
+
+    <br><br>
+
+    <label>টাকার পরিমাণ:</label>
+    <input type="number" id="transactionAmount"
+           min="1" placeholder="টাকার পরিমাণ লিখুন">
+
+    <br><br>
+
+    <label>বিবরণ:</label>
+    <input type="text" id="transactionDescription"
+           placeholder="লেনদেনের বিবরণ লিখুন">
+
+    <br><br>
+
+    <button onclick="addTransaction()">লেনদেন সংরক্ষণ করুন</button>
+</div>
+
+<div class="card">
     <h3>সদস্যদের পেমেন্ট যাচাই</h3>
     <div id="payments">পেমেন্ট লোড হচ্ছে...</div>
 </div>
@@ -102,7 +137,13 @@ button {
 const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+
+// মোট আয়, ব্যয় ও ব্যালেন্স দেখানো
 
 async function loadFinancialSummary() {
 
@@ -117,6 +158,7 @@ async function loadFinancialSummary() {
 
     if (paymentError) {
         incomeBox.innerText = "সমস্যা";
+        console.error(paymentError.message);
         return;
     }
 
@@ -126,6 +168,7 @@ async function loadFinancialSummary() {
 
     if (transactionError) {
         expenseBox.innerText = "সমস্যা";
+        console.error(transactionError.message);
         return;
     }
 
@@ -142,6 +185,7 @@ async function loadFinancialSummary() {
         .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
     const totalIncome = paymentIncome + otherIncome;
+
     const balance = totalIncome - totalExpense;
 
     incomeBox.innerText = "৳" + totalIncome;
@@ -149,12 +193,63 @@ async function loadFinancialSummary() {
     balanceBox.innerText = "৳" + balance;
 }
 
+
+// নতুন আয় অথবা ব্যয় যোগ করা
+
+async function addTransaction() {
+
+    const type = document.getElementById("transactionType").value;
+
+    const amount = Number(
+        document.getElementById("transactionAmount").value
+    );
+
+    const description = document
+        .getElementById("transactionDescription")
+        .value.trim();
+
+    if (!amount || amount <= 0) {
+        alert("সঠিক টাকার পরিমাণ লিখুন।");
+        return;
+    }
+
+    if (!description) {
+        alert("লেনদেনের বিবরণ লিখুন।");
+        return;
+    }
+
+    const { error } = await db
+        .from("transactions")
+        .insert([{
+            type: type,
+            amount: amount,
+            description: description
+        }]);
+
+    if (error) {
+        alert("লেনদেন সংরক্ষণ হয়নি: " + error.message);
+        return;
+    }
+
+    alert("লেনদেন সফলভাবে সংরক্ষণ হয়েছে।");
+
+    document.getElementById("transactionAmount").value = "";
+    document.getElementById("transactionDescription").value = "";
+
+    await loadFinancialSummary();
+}
+
+
+// সদস্যদের পেমেন্ট দেখানো
+
 async function loadPayments() {
 
     const box = document.getElementById("payments");
 
     try {
-        const { data: { user }, error: authError } = await db.auth.getUser();
+
+        const { data: { user }, error: authError } =
+            await db.auth.getUser();
 
         if (authError || !user) {
             window.location.href = "login.html";
@@ -204,30 +299,49 @@ async function loadPayments() {
         }
 
         box.innerHTML = payments.map(p => {
+
             const member = members.find(m => m.id === p.user_id);
 
             return `
                 <div class="card">
+
                     <p>সদস্যের নাম: ${member?.full_name || "নাম পাওয়া যায়নি"}</p>
+
                     <p>Member ID: ${member?.member_id || "পাওয়া যায়নি"}</p>
+
                     <p>ধরন: ${p.payment_type}</p>
+
                     <p>পরিমাণ: ৳${p.amount}</p>
+
                     <p>মাধ্যম: ${p.payment_method}</p>
+
                     <p>Transaction ID: ${p.transaction_id}</p>
+
                     <p>অবস্থা: ${p.status}</p>
 
                     ${p.status === "pending" ? `
-                        <button onclick="updateStatus('${p.id}', 'approved')">Approve</button>
-                        <button class="reject" onclick="updateStatus('${p.id}', 'rejected')">Reject</button>
+                        <button onclick="updateStatus('${p.id}', 'approved')">
+                            Approve
+                        </button>
+
+                        <button class="reject"
+                            onclick="updateStatus('${p.id}', 'rejected')">
+                            Reject
+                        </button>
                     ` : ""}
+
                 </div>
             `;
+
         }).join("");
 
     } catch (err) {
         box.innerText = "সমস্যা হয়েছে: " + err.message;
     }
 }
+
+
+// পেমেন্ট Approve অথবা Reject করা
 
 async function updateStatus(id, status) {
 
@@ -244,15 +358,25 @@ async function updateStatus(id, status) {
     alert("পেমেন্টের অবস্থা পরিবর্তন হয়েছে।");
 
     await loadFinancialSummary();
-    loadPayments();
+
+    await loadPayments();
 }
 
+
+// Admin Logout
+
 async function logout() {
+
     await db.auth.signOut();
+
     window.location.href = "login.html";
 }
 
+
+// Dashboard চালু করা
+
 loadPayments();
+
 </script>
 
 </body>
