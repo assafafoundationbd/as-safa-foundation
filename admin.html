@@ -127,6 +127,13 @@ input, select {
 </div>
 
 <div class="card">
+    <h3>আয়-ব্যয়ের বিস্তারিত হিসাব</h3>
+    <div id="transactionHistory">
+        হিসাব লোড হচ্ছে...
+    </div>
+</div>
+
+<div class="card">
     <h3>সদস্যদের পেমেন্ট যাচাই</h3>
     <div id="payments">পেমেন্ট লোড হচ্ছে...</div>
 </div>
@@ -143,7 +150,7 @@ const db = window.supabase.createClient(
 );
 
 
-// মোট আয়, ব্যয় ও ব্যালেন্স দেখানো
+// মোট আয়, ব্যয় ও ব্যালেন্স
 
 async function loadFinancialSummary() {
 
@@ -185,12 +192,43 @@ async function loadFinancialSummary() {
         .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
     const totalIncome = paymentIncome + otherIncome;
-
     const balance = totalIncome - totalExpense;
 
     incomeBox.innerText = "৳" + totalIncome;
     expenseBox.innerText = "৳" + totalExpense;
     balanceBox.innerText = "৳" + balance;
+}
+
+
+// আয়-ব্যয়ের বিস্তারিত তালিকা
+
+async function loadTransactionHistory() {
+
+    const box = document.getElementById("transactionHistory");
+
+    const { data, error } = await db
+        .from("transactions")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        box.innerText = "হিসাব লোড হয়নি: " + error.message;
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        box.innerText = "এখনো কোনো আয়-ব্যয়ের হিসাব নেই।";
+        return;
+    }
+
+    box.innerHTML = data.map(t => `
+        <div class="card">
+            <p>তারিখ: ${new Date(t.created_at).toLocaleString("bn-BD")}</p>
+            <p>ধরন: ${t.type === "income" ? "আয়" : "ব্যয়"}</p>
+            <p>পরিমাণ: ৳${t.amount}</p>
+            <p>বিবরণ: ${t.description || "নেই"}</p>
+        </div>
+    `).join("");
 }
 
 
@@ -237,6 +275,7 @@ async function addTransaction() {
     document.getElementById("transactionDescription").value = "";
 
     await loadFinancialSummary();
+    await loadTransactionHistory();
 }
 
 
@@ -270,6 +309,7 @@ async function loadPayments() {
         document.getElementById("adminEmail").innerText = user.email;
 
         await loadFinancialSummary();
+        await loadTransactionHistory();
 
         const { data: payments, error } = await db
             .from("payment_requests")
@@ -341,7 +381,7 @@ async function loadPayments() {
 }
 
 
-// পেমেন্ট Approve অথবা Reject করা
+// পেমেন্ট Approve অথবা Reject
 
 async function updateStatus(id, status) {
 
@@ -358,7 +398,6 @@ async function updateStatus(id, status) {
     alert("পেমেন্টের অবস্থা পরিবর্তন হয়েছে।");
 
     await loadFinancialSummary();
-
     await loadPayments();
 }
 
