@@ -203,7 +203,6 @@ async function loadFinancialSummary() {
 // আয়-ব্যয়ের বিস্তারিত তালিকা
 
 async function loadTransactionHistory() {
-
     const box = document.getElementById("transactionHistory");
 
     const { data, error } = await db
@@ -227,10 +226,71 @@ async function loadTransactionHistory() {
             <p>ধরন: ${t.type === "income" ? "আয়" : "ব্যয়"}</p>
             <p>পরিমাণ: ৳${t.amount}</p>
             <p>বিবরণ: ${t.description || "নেই"}</p>
+
+            <button onclick="editTransaction('${t.id}')">✏️ Edit</button>
+            <button onclick="deleteTransaction('${t.id}')">🗑️ Delete</button>
         </div>
     `).join("");
 }
 
+
+// হিসাব এডিট করা
+
+async function editTransaction(id) {
+    const amount = prompt("নতুন পরিমাণ লিখুন:");
+    if (amount === null) return;
+
+    if (!amount.trim() || Number(amount) <= 0) {
+        alert("সঠিক পরিমাণ লিখুন।");
+        return;
+    }
+
+    const description = prompt("নতুন বিবরণ লিখুন:");
+if (description === null) return;
+
+if (!description.trim()) {
+    alert("বিবরণ খালি রাখা যাবে না।");
+    return;
+}
+
+    const { error } = await db
+        .from("transactions")
+        .update({
+            amount: Number(amount),
+            description: description
+        })
+        .eq("id", id);
+
+    if (error) {
+        alert("আপডেট হয়নি: " + error.message);
+        return;
+    }
+
+    alert("হিসাব সফলভাবে আপডেট হয়েছে।");
+    await loadTransactionHistory();
+    await loadFinancialSummary();
+}
+
+
+// হিসাব ডিলিট করা
+
+async function deleteTransaction(id) {
+    if (!confirm("আপনি কি এই হিসাবটি মুছে ফেলতে চান?")) return;
+
+    const { error } = await db
+        .from("transactions")
+        .delete()
+        .eq("id", id);
+
+    if (error) {
+        alert("মুছে ফেলা যায়নি: " + error.message);
+        return;
+    }
+
+    alert("হিসাব মুছে ফেলা হয়েছে।");
+    await loadTransactionHistory();
+    await loadFinancialSummary();
+}
 
 // নতুন আয় অথবা ব্যয় যোগ করা
 
