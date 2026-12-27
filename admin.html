@@ -10,7 +10,7 @@ body {
     font-family: Arial, sans-serif;
     background: #f1f5f2;
     margin: 0;
-    padding: 20px;
+    padding: 15px;
 }
 h2 {
     color: #075b36;
@@ -18,7 +18,7 @@ h2 {
 }
 .card {
     background: white;
-    padding: 18px;
+    padding: 15px;
     margin: 15px 0;
     border-radius: 10px;
     box-shadow: 0 2px 6px #ccc;
@@ -31,6 +31,9 @@ button {
     border-radius: 5px;
     margin: 5px;
 }
+.reject {
+    background: #b42318;
+}
 </style>
 </head>
 
@@ -40,8 +43,13 @@ button {
 <h3 style="text-align:center;">Admin Dashboard</h3>
 
 <div class="card">
-    <h3>পেমেন্ট যাচাই</h3>
-    <div id="payments">পেমেন্টের তথ্য লোড হচ্ছে...</div>
+    <p>Admin: <span id="adminEmail">যাচাই হচ্ছে...</span></p>
+    <button onclick="logout()">Logout</button>
+</div>
+
+<div class="card">
+    <h3>সদস্যদের পেমেন্ট যাচাই</h3>
+    <div id="payments">পেমেন্ট লোড হচ্ছে...</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -52,6 +60,89 @@ const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+async function loadPayments() {
+
+    const { data: { user } } = await db.auth.getUser();
+
+    if (!user) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    const { data: profile, error: profileError } = await db
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
+
+    if (profileError || !profile || profile.role !== "admin") {
+        document.getElementById("payments").innerText =
+        "আপনার Admin অনুমতি নেই।";
+        return;
+    }
+
+    document.getElementById("adminEmail").innerText = user.email;
+
+    const { data: payments, error } = await db
+        .from("payment_requests")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+    const box = document.getElementById("payments");
+
+    if (error) {
+        box.innerText = "সমস্যা: " + error.message;
+        return;
+    }
+
+    if (!payments || payments.length === 0) {
+        box.innerText = "কোনো পেমেন্ট পাওয়া যায়নি।";
+        return;
+    }
+
+    box.innerHTML = payments.map(p => `
+        <div class="card">
+            <p>সদস্য ID: ${p.user_id}</p>
+            <p>ধরন: ${p.payment_type}</p>
+            <p>পরিমাণ: ৳${p.amount}</p>
+            <p>মাধ্যম: ${p.payment_method}</p>
+            <p>Transaction ID: ${p.transaction_id}</p>
+            <p>অবস্থা: ${p.status}</p>
+
+            ${p.status === "pending" ? `
+                <button onclick="updateStatus('${p.id}', 'approved')">
+                    Approve
+                </button>
+                <button class="reject" onclick="updateStatus('${p.id}', 'rejected')">
+                    Reject
+                </button>
+            ` : ""}
+        </div>
+    `).join("");
+}
+
+async function updateStatus(id, status) {
+
+    const { error } = await db
+        .from("payment_requests")
+        .update({ status: status })
+        .eq("id", id);
+
+    if (error) {
+        alert("আপডেট হয়নি: " + error.message);
+        return;
+    }
+
+    alert("পেমেন্টের অবস্থা পরিবর্তন হয়েছে।");
+    loadPayments();
+}
+
+async function logout() {
+    await db.auth.signOut();
+    window.location.href = "login.html";
+}
+
+loadPayments();
 </script>
 
 </body>
