@@ -1,26 +1,8 @@
-<!DOCTYPE html>
-<html lang="bn">
-<head><style>
-.auth-buttons {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  margin: 25px auto;
-}
-.auth-buttons a {
-  padding: 12px 22px;
-  background: #14532d;
-  color: white;
-  text-decoration: none;
-  border-radius: 8px;
-  font-weight: bold;
-}
-</style>
+<!DOCTYPE html><html lang="bn">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>As-Safa Foundation</title>
-
-<style>
+<title>As-Safa Foundation</title><style>
 * {
   margin: 0;
   padding: 0;
@@ -31,6 +13,22 @@ body {
   font-family: Arial, sans-serif;
   background: #f5f8f5;
   color: #26352b;
+}
+
+.auth-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin: 25px auto;
+}
+
+.auth-buttons a {
+  padding: 12px 22px;
+  background: #14532d;
+  color: white;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: bold;
 }
 
 header {
@@ -61,6 +59,14 @@ nav a {
   text-decoration: none;
   margin: 8px;
   font-size: 14px;
+}
+
+#adminMenu {
+  background: #d1fae5;
+  color: #064e3b;
+  padding: 9px 13px;
+  border-radius: 6px;
+  font-weight: bold;
 }
 
 .hero {
@@ -136,77 +142,79 @@ footer {
   padding: 25px;
   line-height: 1.8;
 }
-</style>
-</head>
-
-<body><div class="auth-buttons">
+</style></head><body><div class="auth-buttons">
   <a href="signup.html">সদস্য নিবন্ধন</a>
   <a href="login.html">সদস্য লগইন</a>
-</div>
-
-<header>
+</div><header>
   <div class="logo">AS-SAFA FOUNDATION</div>
   <p>বিশুদ্ধ নিয়ত, মানবতার সেবা</p>
-</header>
-
-<nav>
+</header><nav>
   <a href="#home">হোম</a>
   <a href="#about">আমাদের সম্পর্কে</a>
   <a href="#activities">কার্যক্রম</a>
   <a href="#contact">যোগাযোগ</a>
-</nav>
-
-<div class="hero" id="home">
+  <a href="admin.html" id="adminMenu" style="display:none;">
+    Admin Dashboard
+  </a>
+</nav><div class="hero" id="home">
   <h1>আস-সাফা ফাউন্ডেশন</h1>
   <p>
     মানবতার কল্যাণে, অসহায় মানুষের পাশে।<br>
     আমাদের ক্ষুদ্র প্রচেষ্টায় গড়ে উঠুক সুন্দর সমাজ।
   </p>
   <a href="#about" class="button">আমাদের সম্পর্কে জানুন</a>
-</div>
-
-<section id="about" class="about">
+</div><section id="about" class="about">
   <h2>আমাদের সম্পর্কে</h2>
   <p>
     As-Safa Foundation একটি স্বেচ্ছাসেবী মানবকল্যাণমূলক
     উদ্যোগ। বিশুদ্ধ নিয়ত ও সম্মিলিত প্রচেষ্টার মাধ্যমে
     অসহায় মানুষের পাশে দাঁড়ানোই আমাদের লক্ষ্য।
   </p>
-</section>
-
-<section id="activities">
-  <h2>আমাদের কার্যক্রম</h2>
-
-  <div class="cards">
-
+</section><section id="activities">
+  <h2>আমাদের কার্যক্রম</h2>  <div class="cards">
     <div class="card">
       <h3>মানবসেবা</h3>
       <p>অসহায় ও সুবিধাবঞ্চিত মানুষের পাশে দাঁড়ানো।</p>
-    </div>
+    </div><div class="card">
+  <h3>সহযোগিতা</h3>
+  <p>প্রয়োজন অনুযায়ী মানুষের কল্যাণে সহযোগিতা।</p>
+</div>
 
-    <div class="card">
-      <h3>সহযোগিতা</h3>
-      <p>প্রয়োজন অনুযায়ী মানুষের কল্যাণে সহযোগিতা।</p>
-    </div>
-
-    <div class="card">
-      <h3>সচেতনতা</h3>
-      <p>সমাজে মানবিকতা ও সচেতনতা বৃদ্ধি করা।</p>
-    </div>
+<div class="card">
+  <h3>সচেতনতা</h3>
+  <p>সমাজে মানবিকতা ও সচেতনতা বৃদ্ধি করা।</p>
+</div>
 
   </div>
-</section>
-
-<section>
+</section><section>
   <h2>আমাদের সঙ্গে যুক্ত হোন</h2>
   <p>মানবতার সেবায় আপনার অংশগ্রহণই আমাদের শক্তি।</p>
-</section>
-
-<footer id="contact">
+</section><footer id="contact">
   <h3>AS-SAFA FOUNDATION</h3>
   <p>বিশুদ্ধ নিয়ত, মানবতার সেবা</p>
   <p>© 2026 As-Safa Foundation</p>
-</footer>
+</footer><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const supabaseClient = supabase.createClient(
+  "https://wcdpahvyswhrftvtfxfa.supabase.co",
+  "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno"
+);
 
-</body>
+async function checkAdminMenu() {
+  const { data: { user } } = await supabaseClient.auth.getUser();
+
+  if (!user) return;
+
+  const { data: profile } = await supabaseClient
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profile && profile.role === "admin") {
+    document.getElementById("adminMenu").style.display = "inline-block";
+  }
+}
+
+checkAdminMenu();
+</script></body>
 </html>
