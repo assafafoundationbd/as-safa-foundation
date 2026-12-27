@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>As-Safa Foundation Admin</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f2;
+    margin: 0;
+    padding: 20px;
+}
+h2 {
+    color: #075b36;
+    text-align: center;
+}
+.card {
+    background: white;
+    padding: 18px;
+    margin: 15px 0;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px #ccc;
+}
+button {
+    background: #075b36;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 5px;
+    margin: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>As-Safa Foundation</h2>
+<h3 style="text-align:center;">Admin Dashboard</h3>
+
+<div class="card">
+    <h3>পেমেন্ট যাচাই</h3>
+    <div id="payments">পেমেন্টের তথ্য লোড হচ্ছে...</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
+const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+</script>
+
+</body>
+</html>
