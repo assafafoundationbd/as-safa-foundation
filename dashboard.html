@@ -133,7 +133,12 @@ placeholder="Transaction ID লিখুন" required>
 <button type="submit">পেমেন্টের তথ্য জমা দিন</button>
 
 </form>
-
+<div class="card">
+    <h3>লেনদেনের ইতিহাস</h3>
+    <div id="transactions">
+        <p>লেনদেনের তথ্য লোড হচ্ছে...</p>
+    </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 alert("JavaScript কাজ করছে");
@@ -149,44 +154,60 @@ SUPABASE_URL, SUPABASE_KEY
 
 async function loadDashboard() {
 
-const {data:{user},error} =
-await db.auth.getUser();
-alert("User check: " + (user ? user.email : "No user"));
-if(error || !user) {
-window.location.href = "login.html";
-return;
+    const { data: { user }, error } = await db.auth.getUser();
+
+    if (error || !user) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    document.getElementById("memberEmail").innerText = user.email;
+
+    const { data: profile, error: profileError } = await db.from("profiles")
+        .select("full_name, member_id, category, monthly_fee")
+        .eq("id", user.id)
+        .maybeSingle();
+
+    if (profileError) {
+        alert("প্রোফাইল লোড হয়নি: " + profileError.message);
+        return;
+    }
+
+    if (profile) {
+        document.getElementById("memberName").innerText = profile.full_name || "নাম দেওয়া হয়নি";
+        document.getElementById("memberId").innerText = profile.member_id || "তৈরি হয়নি";
+        document.getElementById("category").innerText = profile.category || "General Member";
+        document.getElementById("monthlyFee").innerText = "৳" + (profile.monthly_fee || 0);
+    }
+
+    const { data: payments, error: paymentError } = await db
+        .from("payment_requests")
+        .select("payment_type, amount, payment_method, transaction_id, status, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+    const history = document.getElementById("transactions");
+
+    if (paymentError) {
+        history.innerText = "লেনদেনের তথ্য পাওয়া যায়নি: " + paymentError.message;
+        return;
+    }
+
+    if (!payments || payments.length === 0) {
+        history.innerText = "এখনো কোনো লেনদেন নেই।";
+        return;
+    }
+
+    history.innerHTML = payments.map(p => `
+        <div class="notice">
+            <p>ধরন: ${p.payment_type}</p>
+            <p>পরিমাণ: ৳${p.amount}</p>
+            <p>মাধ্যম: ${p.payment_method}</p>
+            <p>Transaction ID: ${p.transaction_id}</p>
+            <p>অবস্থা: ${p.status === "pending" ? "যাচাই অপেক্ষমাণ" : p.status}</p>
+        </div>
+    `).join("");
 }
-
-document.getElementById("memberEmail").innerText =
-user.email;
-
-const {data:profile,error:profileError} =
-await db.from("profiles")
-.select("full_name, member_id, category, monthly_fee")
-.eq("id",user.id)
-.maybeSingle();
-
-if(profileError){
-  alert("প্রোফাইল লোড হয়নি: " + profileError.message);
-  return;
-}
-
-if(profile) {
-document.getElementById("memberName").innerText =
-profile.full_name || "নাম দেওয়া হয়নি";
-
-document.getElementById("memberId").innerText =
-profile.member_id || "তৈরি হয়নি";
-
-document.getElementById("category").innerText =
-profile.category || "General Member";
-
-document.getElementById("monthlyFee").innerText =
-"৳" + (profile.monthly_fee || 0);
-}
-
-}
-
 async function logout() {
 await db.auth.signOut();
 window.location.href = "login.html";
