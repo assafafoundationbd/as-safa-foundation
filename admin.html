@@ -61,116 +61,83 @@ const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 async function loadPayments() {
-
-    const { data: { user } } = await db.auth.getUser();
-
-    if (!user) {
-        window.location.href = "login.html";
-        return;
-    }
-
-    const { data: profile, error: profileError } = await db
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .maybeSingle();
-
-    if (profileError || !profile || profile.role !== "admin") {
-        document.getElementById("payments").innerText =
-        "আপনার Admin অনুমতি নেই।";
-        return;
-    }
-
-    document.getElementById("adminEmail").innerText = user.email;
-
-    const { data: payments, error } = await db
-        .from("payment_requests")
-        .select("*")
-        .order("created_at", { ascending: false });
-const { data: payments, error } = await db
-    .from("payment_requests")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-const box = document.getElementById("payments");
-
-if (error) {
-    box.innerText = "সমস্যা: " + error.message;
-    return;
-}
-
-if (!payments || payments.length === 0) {
-    box.innerText = "কোনো পেমেন্ট পাওয়া যায়নি।";
-    return;
-}
-
-const userIds = [...new Set(payments.map(p => p.user_id))];
-
-const { data: members, error: memberError } = await db
-    .from("profiles")
-    .select("id, full_name, member_id")
-    .in("id", userIds);
-
-if (memberError) {
-    box.innerText = "সদস্যের তথ্য পাওয়া যায়নি: " + memberError.message;
-    return;
-}
-
-box.innerHTML = payments.map(p => {
-    const member = members.find(m => m.id === p.user_id);
-
-    return `
-        <div class="card">
-            <p>সদস্যের নাম: ${member?.full_name || "নাম পাওয়া যায়নি"}</p>
-            <p>Member ID: ${member?.member_id || "পাওয়া যায়নি"}</p>
-            <p>ধরন: ${p.payment_type}</p>
-            <p>পরিমাণ: ৳${p.amount}</p>
-            <p>মাধ্যম: ${p.payment_method}</p>
-            <p>Transaction ID: ${p.transaction_id}</p>
-            <p>অবস্থা: ${p.status}</p>
-
-            ${p.status === "pending" ? `
-                <button onclick="updateStatus('${p.id}', 'approved')">Approve</button>
-                <button class="reject" onclick="updateStatus('${p.id}', 'rejected')">Reject</button>
-            ` : ""}
-        </div>
-    `;
-}).join("");
     const box = document.getElementById("payments");
 
-    if (error) {
-        box.innerText = "সমস্যা: " + error.message;
-        return;
+    try {
+        const { data: { user }, error: authError } = await db.auth.getUser();
+
+        if (authError || !user) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        const { data: profile, error: profileError } = await db
+            .from("profiles")
+            .select("role")
+            .eq("id", user.id)
+            .maybeSingle();
+
+        if (profileError || !profile || profile.role !== "admin") {
+            box.innerText = "আপনার Admin অনুমতি নেই।";
+            return;
+        }
+
+        document.getElementById("adminEmail").innerText = user.email;
+
+        const { data: payments, error } = await db
+            .from("payment_requests")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            box.innerText = "সমস্যা: " + error.message;
+            return;
+        }
+
+        if (!payments || payments.length === 0) {
+            box.innerText = "কোনো পেমেন্ট পাওয়া যায়নি।";
+            return;
+        }
+
+        const userIds = [...new Set(payments.map(p => p.user_id))];
+
+        const { data: members, error: memberError } = await db
+            .from("profiles")
+            .select("id, full_name, member_id")
+            .in("id", userIds);
+
+        if (memberError) {
+            box.innerText = "সদস্যের তথ্য পাওয়া যায়নি: " + memberError.message;
+            return;
+        }
+
+        box.innerHTML = payments.map(p => {
+            const member = members.find(m => m.id === p.user_id);
+
+            return `
+                <div class="card">
+                    <p>সদস্যের নাম: ${member?.full_name || "নাম পাওয়া যায়নি"}</p>
+                    <p>Member ID: ${member?.member_id || "পাওয়া যায়নি"}</p>
+                    <p>ধরন: ${p.payment_type}</p>
+                    <p>পরিমাণ: ৳${p.amount}</p>
+                    <p>মাধ্যম: ${p.payment_method}</p>
+                    <p>Transaction ID: ${p.transaction_id}</p>
+                    <p>অবস্থা: ${p.status}</p>
+
+                    ${p.status === "pending" ? `
+                        <button onclick="updateStatus('${p.id}', 'approved')">Approve</button>
+                        <button class="reject" onclick="updateStatus('${p.id}', 'rejected')">Reject</button>
+                    ` : ""}
+                </div>
+            `;
+        }).join("");
+
+    } catch (err) {
+        box.innerText = "সমস্যা হয়েছে: " + err.message;
     }
-
-    if (!payments || payments.length === 0) {
-        box.innerText = "কোনো পেমেন্ট পাওয়া যায়নি।";
-        return;
-    }
-
-    box.innerHTML = payments.map(p => `
-        <div class="card">
-            <p>সদস্য ID: ${p.user_id}</p>
-            <p>ধরন: ${p.payment_type}</p>
-            <p>পরিমাণ: ৳${p.amount}</p>
-            <p>মাধ্যম: ${p.payment_method}</p>
-            <p>Transaction ID: ${p.transaction_id}</p>
-            <p>অবস্থা: ${p.status}</p>
-
-            ${p.status === "pending" ? `
-                <button onclick="updateStatus('${p.id}', 'approved')">
-                    Approve
-                </button>
-                <button class="reject" onclick="updateStatus('${p.id}', 'rejected')">
-                    Reject
-                </button>
-            ` : ""}
-        </div>
-    `).join("");
 }
 
 async function updateStatus(id, status) {
-
     const { error } = await db
         .from("payment_requests")
         .update({ status: status })
