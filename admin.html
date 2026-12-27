@@ -199,44 +199,80 @@ async function generateMonthlyReport(){
     <p>মাস শেষে উদ্বৃত্ত: <strong>${taka(balance)}</strong></p>`;
 }
 
-// বাংলা লেখা ঠিক রেখে ব্রাউজারের Print থেকে PDF সংরক্ষণ
+// বাংলা লেখা ঠিক রেখে লোগোসহ PDF সংরক্ষণ
 function downloadMonthlyPDF(){
   if(!latestMonthlyReport ||
      latestMonthlyReport.month!==document.getElementById("reportMonth").value){
     alert("আগে মাস নির্বাচন করে রিপোর্ট দেখুন।");
     return;
   }
+
   const r=latestMonthlyReport;
   const printWindow=window.open("","_blank");
-  if(!printWindow){alert("পপ-আপ ব্লক হয়েছে। ব্রাউজারে Pop-ups অনুমতি দিন।");return;}
+
+  if(!printWindow){
+    alert("পপ-আপ ব্লক হয়েছে। ব্রাউজারে Pop-ups অনুমতি দিন।");
+    return;
+  }
+
+  const logoUrl="https://assafafoundationbd.github.io/as-safa-foundation/logo.png";
 
   printWindow.document.open();
   printWindow.document.write(`<!DOCTYPE html>
-  <html lang="bn"><head><meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>As-Safa Foundation Monthly Report</title>
-  <style>
-    body{font-family:Arial,sans-serif;padding:35px;color:#222}
-    h2{color:#075b36;text-align:center;margin-bottom:5px}
-    .slogan{text-align:center;margin-top:0}
-    .report{border:1px solid #bbb;border-radius:8px;padding:22px;margin-top:30px;font-size:18px}
-    .line{border-bottom:1px solid #ddd;padding:12px 0}
-    .foot{text-align:center;margin-top:40px;font-size:13px;color:#555}
-    @media print{body{padding:15px}}
-  </style></head><body>
-  <h2>As-Safa Foundation</h2>
-  <p class="slogan">বিশুদ্ধ নিয়ত, মানবতার সেবা</p>
-  <div class="report">
-    <h3 style="text-align:center">মাসিক আর্থিক প্রতিবেদন</h3>
-    <p class="line">প্রতিবেদনের মাস: <strong>${escapeHTML(r.month)}</strong></p>
-    <p class="line">মোট আয়: <strong>${taka(r.income)}</strong></p>
-    <p class="line">মোট ব্যয়: <strong>${taka(r.expense)}</strong></p>
-    <p class="line">মাস শেষে উদ্বৃত্ত: <strong>${taka(r.balance)}</strong></p>
-  </div>
-  <p class="foot">প্রতিবেদনটি As-Safa Foundation-এর হিসাবের ভিত্তিতে প্রস্তুত।</p>
-  </body></html>`);
+  <html lang="bn">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>As-Safa Foundation Monthly Report</title>
+
+    <style>
+      body{font-family:Arial,sans-serif;padding:35px;color:#222}
+      .logo{text-align:center;margin-bottom:10px}
+      .logo img{width:100px;height:100px;object-fit:contain}
+      h2{color:#075b36;text-align:center;margin-bottom:5px}
+      .slogan{text-align:center;margin-top:0}
+      .report{border:1px solid #bbb;border-radius:8px;padding:22px;margin-top:30px;font-size:18px}
+      .line{border-bottom:1px solid #ddd;padding:12px 0}
+      .foot{text-align:center;margin-top:40px;font-size:13px;color:#555}
+      @media print{body{padding:15px}}
+    </style>
+  </head>
+
+  <body>
+    <div class="logo">
+      <img id="foundationLogo" src="${logoUrl}" alt="As-Safa Foundation Logo">
+    </div>
+
+    <h2>As-Safa Foundation</h2>
+    <p class="slogan">বিশুদ্ধ নিয়ত, মানবতার সেবা</p>
+
+    <div class="report">
+      <h3 style="text-align:center">মাসিক আর্থিক প্রতিবেদন</h3>
+      <p class="line">প্রতিবেদনের মাস: <strong>${escapeHTML(r.month)}</strong></p>
+      <p class="line">মোট আয়: <strong>${taka(r.income)}</strong></p>
+      <p class="line">মোট ব্যয়: <strong>${taka(r.expense)}</strong></p>
+      <p class="line">মাস শেষে উদ্বৃত্ত: <strong>${taka(r.balance)}</strong></p>
+    </div>
+
+    <p class="foot">প্রতিবেদনটি As-Safa Foundation-এর হিসাবের ভিত্তিতে প্রস্তুত।</p>
+  </body>
+  </html>`);
+
   printWindow.document.close();
-  printWindow.onload=()=>{printWindow.focus();printWindow.print();};
+
+  const logo=printWindow.document.getElementById("foundationLogo");
+
+  const printWhenReady=()=>{
+    printWindow.focus();
+    printWindow.print();
+  };
+
+  if(logo.complete){
+    printWhenReady();
+  }else{
+    logo.onload=printWhenReady;
+    logo.onerror=printWhenReady;
+  }
 }
 
 // সদস্যদের পেমেন্ট দেখানো
