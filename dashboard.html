@@ -6,66 +6,80 @@
 <title>Member Dashboard - As-Safa Foundation</title>
 
 <style>
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #edf4ef;
-  color: #183c2a;
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#edf4ef;
+color:#183c2a;
 }
-
-header {
-  background: #14532d;
-  color: white;
-  padding: 20px;
-  text-align: center;
+header{
+background:#14532d;
+color:white;
+padding:20px;
+text-align:center;
 }
-
-.container {
-  padding: 18px;
-  max-width: 600px;
-  margin: auto;
+.container{
+padding:18px;
+max-width:650px;
+margin:auto;
 }
-
-.card {
-  background: white;
-  padding: 20px;
-  border-radius: 12px;
-  margin-bottom: 18px;
-  box-shadow: 0 2px 8px #0001;
+.card{
+background:white;
+padding:20px;
+border-radius:12px;
+margin-bottom:18px;
+box-shadow:0 2px 8px #0001;
 }
-
-h3 {
-  color: #14532d;
-  margin-top: 0;
+h3{color:#14532d;margin-top:0}
+button{
+background:#14532d;
+color:white;
+border:0;
+padding:12px;
+border-radius:8px;
+font-size:15px;
+cursor:pointer;
+margin:5px 0;
 }
-
-button {
-  background: #14532d;
-  color: white;
-  border: none;
-  padding: 13px;
-  width: 100%;
-  border-radius: 8px;
-  font-size: 16px;
+input,select{
+width:100%;
+padding:12px;
+margin:8px 0 15px;
+box-sizing:border-box;
+border:1px solid #ccc;
+border-radius:7px;
 }
-
-input, select {
-  width: 100%;
-  padding: 12px;
-  margin: 8px 0 15px;
-  box-sizing: border-box;
-  border: 1px solid #ccc;
-  border-radius: 7px;
+.notice{
+background:#e3f3e8;
+padding:12px;
+border-radius:8px;
+margin:10px 0;
 }
-
-.logout {
-  background: #a52a2a;
+.monthItem{
+display:flex;
+align-items:center;
+gap:8px;
+padding:8px;
+background:#f1f5f2;
+margin:6px 0;
+border-radius:6px;
 }
-
-.notice {
-  background: #e3f3e8;
-  padding: 12px;
-  border-radius: 8px;
+.monthItem input{
+width:auto;
+margin:0;
+}
+.receipt{
+border:1px solid #ddd;
+padding:14px;
+border-radius:8px;
+margin:12px 0;
+}
+.pending{color:#b7791f;font-weight:bold}
+.approved{color:#087443;font-weight:bold}
+.rejected{color:#b42318;font-weight:bold}
+.logout{
+background:#a52a2a;
+width:100%;
 }
 </style>
 </head>
@@ -75,6 +89,7 @@ input, select {
 <header>
 <h2>As-Safa Foundation</h2>
 <p>Member Dashboard</p>
+<p>বিশুদ্ধ নিয়ত, মানবতার সেবা</p>
 </header>
 
 <div class="container">
@@ -89,14 +104,15 @@ input, select {
 
 <div class="card">
 <h3>মাসিক চাঁদা</h3>
-<p>নির্ধারিত মাসিক চাঁদা: <span id="monthlyFee">৳0</span></p>
+<p>নির্ধারিত মাসিক চাঁদা:
+<strong id="monthlyFee">৳0</strong></p>
 <div class="notice">
 আপনার মাসিক চাঁদা নিয়মিত পরিশোধ করুন।
 </div>
 </div>
 
 <div class="card">
-<h3>অনুদান ও চাঁদা প্রদান</h3>
+<h3>চাঁদা ও অনুদান প্রদান</h3>
 
 <form id="paymentForm">
 
@@ -106,9 +122,25 @@ input, select {
 <option value="Donation">বিশেষ অনুদান</option>
 </select>
 
+<div id="monthSection">
+<label>চাঁদার মাস নির্বাচন করুন</label>
+
+<input type="month" id="monthPicker">
+
+<button type="button" onclick="addMonth()">
++ মাস যোগ করুন
+</button>
+
+<div id="selectedMonths"></div>
+</div>
+
 <label>টাকার পরিমাণ</label>
 <input type="number" id="amount"
 min="10" placeholder="টাকার পরিমাণ লিখুন" required>
+
+<p id="amountNote" class="notice">
+মাসিক চাঁদার পরিমাণ লিখুন।
+</p>
 
 <label>পেমেন্ট মাধ্যম</label>
 <select id="method" required>
@@ -119,7 +151,7 @@ min="10" placeholder="টাকার পরিমাণ লিখুন" requir
 </select>
 
 <div class="notice">
-<p><b>টাকা পাঠানোর নম্বর:</b></p>
+<strong>টাকা পাঠানোর নম্বর:</strong>
 <p>bKash: 01312405348</p>
 <p>Rocket: 017104020841</p>
 <p>Nagad: 01710402084</p>
@@ -130,128 +162,496 @@ min="10" placeholder="টাকার পরিমাণ লিখুন" requir
 <input type="text" id="transactionId"
 placeholder="Transaction ID লিখুন" required>
 
-<button type="submit">পেমেন্টের তথ্য জমা দিন</button>
+<button type="submit" id="submitBtn">
+পেমেন্টের তথ্য জমা দিন
+</button>
 
 </form>
-<div class="card">
-    <h3>লেনদেনের ইতিহাস</h3>
-    <div id="transactions">
-        <p>লেনদেনের তথ্য লোড হচ্ছে...</p>
-    </div>
 </div>
+
+<div class="card">
+<h3>আমার পেমেন্ট ও রসিদ</h3>
+<div id="transactions">
+লেনদেনের তথ্য লোড হচ্ছে...
+</div>
+</div>
+
+<div class="card">
+<button class="logout" onclick="logout()">Logout</button>
+</div>
+
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-alert("JavaScript কাজ করছে");
-</script>
-<script>
-const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
 
-const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
+<script>
+const SUPABASE_URL =
+"https://wcdpahvyswhrftvtfxfa.supabase.co";
 
-const db = window.supabase.createClient(
-SUPABASE_URL, SUPABASE_KEY
+const SUPABASE_KEY =
+"sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
+
+const db=window.supabase.createClient(
+SUPABASE_URL,SUPABASE_KEY
 );
 
-async function loadDashboard() {
+let currentUser=null;
+let currentProfile=null;
+let selectedMonths=[];
 
-    const { data: { user }, error } = await db.auth.getUser();
-
-    if (error || !user) {
-        window.location.href = "login.html";
-        return;
-    }
-
-    document.getElementById("memberEmail").innerText = user.email;
-
-    const { data: profile, error: profileError } = await db.from("profiles")
-        .select("full_name, member_id, category, monthly_fee")
-        .eq("id", user.id)
-        .maybeSingle();
-
-    if (profileError) {
-        alert("প্রোফাইল লোড হয়নি: " + profileError.message);
-        return;
-    }
-
-    if (profile) {
-        document.getElementById("memberName").innerText = profile.full_name || "নাম দেওয়া হয়নি";
-        document.getElementById("memberId").innerText = profile.member_id || "তৈরি হয়নি";
-        document.getElementById("category").innerText = profile.category || "General Member";
-        document.getElementById("monthlyFee").innerText = "৳" + (profile.monthly_fee || 0);
-    }
-
-    const { data: payments, error: paymentError } = await db
-        .from("payment_requests")
-        .select("payment_type, amount, payment_method, transaction_id, status, created_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
-
-    const history = document.getElementById("transactions");
-
-    if (paymentError) {
-        history.innerText = "লেনদেনের তথ্য পাওয়া যায়নি: " + paymentError.message;
-        return;
-    }
-
-    if (!payments || payments.length === 0) {
-        history.innerText = "এখনো কোনো লেনদেন নেই।";
-        return;
-    }
-
-    history.innerHTML = payments.map(p => `
-        <div class="notice">
-            <p>ধরন: ${p.payment_type}</p>
-            <p>পরিমাণ: ৳${p.amount}</p>
-            <p>মাধ্যম: ${p.payment_method}</p>
-            <p>Transaction ID: ${p.transaction_id}</p>
-            <p>অবস্থা: ${p.status === "pending" ? "যাচাই অপেক্ষমাণ" : p.status}</p>
-        </div>
-    `).join("");
-}
-async function logout() {
-await db.auth.signOut();
-window.location.href = "login.html";
+function taka(value){
+return "৳"+Number(value||0).toLocaleString("en-US");
 }
 
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,ch=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[ch]));
+}
+
+function formatMonth(value){
+if(!value)return "প্রযোজ্য নয়";
+
+const parts=value.split("-");
+const date=new Date(
+Number(parts[0]),Number(parts[1])-1,1
+);
+
+return date.toLocaleDateString("bn-BD",{
+year:"numeric",
+month:"long"
+});
+}
+
+function generateReceiptNumber(){
+return "ASF-"+Date.now()+"-"+
+crypto.randomUUID().split("-")[0].toUpperCase();
+}
+
+// Dashboard লোড
+async function loadDashboard(){
+
+const {data:{user},error}=await db.auth.getUser();
+
+if(error||!user){
+window.location.href="login.html";
+return;
+}
+
+currentUser=user;
+
+document.getElementById("memberEmail").innerText=
+user.email||"";
+
+const {data:profile,error:profileError}=await db
+.from("profiles")
+.select("full_name,member_id,category,monthly_fee")
+.eq("id",user.id)
+.maybeSingle();
+
+if(profileError){
+alert("প্রোফাইল লোড হয়নি: "+profileError.message);
+return;
+}
+
+if(!profile){
+alert("সদস্যের প্রোফাইল পাওয়া যায়নি।");
+return;
+}
+
+currentProfile=profile;
+
+document.getElementById("memberName").innerText=
+profile.full_name||"নাম দেওয়া হয়নি";
+
+document.getElementById("memberId").innerText=
+profile.member_id||"তৈরি হয়নি";
+
+document.getElementById("category").innerText=
+profile.category||"General Member";
+
+document.getElementById("monthlyFee").innerText=
+taka(profile.monthly_fee);
+
+updateAmountNote();
+
+await loadTransactions();
+}
+
+// মাস যোগ
+function addMonth(){
+
+const picker=document.getElementById("monthPicker");
+const month=picker.value;
+
+if(!month){
+alert("প্রথমে একটি মাস নির্বাচন করুন।");
+return;
+}
+
+if(selectedMonths.includes(month)){
+alert("এই মাসটি আগে যোগ করা হয়েছে।");
+return;
+}
+
+selectedMonths.push(month);
+selectedMonths.sort();
+
+renderMonths();
+picker.value="";
+}
+
+// নির্বাচিত মাস দেখানো
+function renderMonths(){
+
+const box=document.getElementById("selectedMonths");
+
+box.innerHTML=selectedMonths.map(month=>`
+<div class="monthItem">
+<span style="flex:1">${escapeHTML(formatMonth(month))}</span>
+<button type="button"
+onclick="removeMonth('${month}')">
+বাদ দিন
+</button>
+</div>
+`).join("");
+}
+
+// মাস বাদ
+function removeMonth(month){
+
+selectedMonths=selectedMonths.filter(m=>m!==month);
+renderMonths();
+}
+
+// পেমেন্টের ধরন পরিবর্তন
+function updatePaymentType(){
+
+const type=document.getElementById("paymentType").value;
+const section=document.getElementById("monthSection");
+
+section.style.display=
+type==="Monthly Fee"?"block":"none";
+
+if(type==="Donation"){
+selectedMonths=[];
+renderMonths();
+}
+
+updateAmountNote();
+}
+
+// টাকার নির্দেশনা
+function updateAmountNote(){
+
+const type=document.getElementById("paymentType").value;
+const fee=Number(currentProfile?.monthly_fee||0);
+const amount=document.getElementById("amount");
+const note=document.getElementById("amountNote");
+
+if(type==="Monthly Fee" && fee>0 && selectedMonths.length>0){
+
+const total=fee*selectedMonths.length;
+
+amount.value=total;
+note.innerText=
+selectedMonths.length+" মাসের চাঁদা: "+taka(total);
+
+}else if(type==="Monthly Fee" && fee>0){
+
+note.innerText=
+"প্রতি মাসের চাঁদা "+taka(fee)+
+"। মাস নির্বাচন করে মাসের সংখ্যা অনুযায়ী টাকা নির্ধারণ হবে।";
+
+}else{
+
+note.innerText=
+"সর্বনিম্ন ১০ টাকা। নিজের ইচ্ছামতো পরিমাণ লিখুন।";
+}
+}
+
+// পেমেন্টের ধরন পরিবর্তনে
+document.getElementById("paymentType")
+.addEventListener("change",updatePaymentType);
+
+// মাস যোগ বা বাদ হলে
+const originalRenderMonths=renderMonths;
+renderMonths=function(){
+originalRenderMonths();
+updateAmountNote();
+};
+
+// পেমেন্ট জমা
 document.getElementById("paymentForm")
-.addEventListener("submit", async function(e) {
-    e.preventDefault();
+.addEventListener("submit",async function(e){
 
-    const { data: { user }, error: userError } = await db.auth.getUser();
+e.preventDefault();
 
-    if (userError || !user) {
-        alert("আবার লগইন করুন।");
-        return;
-    }
+if(!currentUser){
+alert("আবার লগইন করুন।");
+return;
+}
 
-    const paymentType = document.getElementById("paymentType").value;
-    const amount = Number(document.getElementById("amount").value);
-    const paymentMethod = document.getElementById("method").value;
-    const transactionId = document.getElementById("transactionId").value.trim();
+const button=document.getElementById("submitBtn");
 
-    if (amount < 10 || !transactionId) {
-        alert("সঠিক তথ্য দিন। সর্বনিম্ন ১০ টাকা জমা দিতে হবে।");
-        return;
-    }
+const type=document.getElementById("paymentType").value;
+const amount=Number(document.getElementById("amount").value);
+const method=document.getElementById("method").value;
+const transactionId=document.getElementById("transactionId").value.trim();
 
-    const { error } = await db.from("payment_requests").insert({
-        user_id: user.id,
-        payment_type: paymentType,
-        amount: amount,
-        payment_method: paymentMethod,
-        transaction_id: transactionId
-    });
+if(amount<10 || !Number.isFinite(amount)){
+alert("সর্বনিম্ন ১০ টাকা জমা দিতে হবে।");
+return;
+}
 
-    if (error) {
-        alert("তথ্য জমা হয়নি: " + error.message);
-        return;
-    }
+if(!method || !transactionId){
+alert("সব তথ্য পূরণ করুন।");
+return;
+}
 
-    alert("পেমেন্টের তথ্য জমা হয়েছে। অ্যাডমিন যাচাই করবেন।");
-    this.reset();
+if(type==="Monthly Fee" && selectedMonths.length===0){
+alert("মাসিক চাঁদার জন্য অন্তত একটি মাস নির্বাচন করুন।");
+return;
+}
+
+if(type==="Monthly Fee"){
+const fee=Number(currentProfile?.monthly_fee||0);
+
+if(fee>0 && amount!==fee*selectedMonths.length){
+alert("নির্বাচিত মাস অনুযায়ী সঠিক চাঁদার পরিমাণ দিন।");
+return;
+}
+}
+
+button.disabled=true;
+button.innerText="জমা হচ্ছে...";
+
+const firstMonth=
+type==="Monthly Fee"?selectedMonths[0]:null;
+
+const receiptNo=generateReceiptNumber();
+
+const {error}=await db.from("payment_requests").insert({
+user_id:currentUser.id,
+payment_type:type,
+amount:amount,
+payment_method:method,
+transaction_id:transactionId,
+status:"pending",
+payment_month:firstMonth,
+payment_months:
+type==="Monthly Fee"?selectedMonths:[],
+receipt_no:receiptNo
 });
 
+button.disabled=false;
+button.innerText="পেমেন্টের তথ্য জমা দিন";
+
+if(error){
+alert("তথ্য জমা হয়নি: "+error.message);
+return;
+}
+
+alert("পেমেন্টের তথ্য জমা হয়েছে। আপনার Pending Receipt তৈরি হয়েছে। Admin যাচাই করবেন।");
+
+this.reset();
+selectedMonths=[];
+renderMonths();
+updatePaymentType();
+
+await loadTransactions();
+});
+
+// লেনদেনের ইতিহাস
+async function loadTransactions(){
+
+const box=document.getElementById("transactions");
+
+const {data:payments,error}=await db
+.from("payment_requests")
+.select("*")
+.eq("user_id",currentUser.id)
+.order("created_at",{ascending:false});
+
+if(error){
+box.innerText="তথ্য পাওয়া যায়নি: "+error.message;
+return;
+}
+
+if(!payments||payments.length===0){
+box.innerText="এখনো কোনো লেনদেন নেই।";
+return;
+}
+
+box.innerHTML=payments.map(p=>{
+
+const statusClass=
+p.status==="approved"?"approved":
+p.status==="rejected"?"rejected":"pending";
+
+const statusText=
+p.status==="approved"?"Paid / Approved":
+p.status==="rejected"?"Rejected":
+"Pending Verification";
+
+const months=(p.payment_months||[]).map(formatMonth).join(", ");
+
+return `
+<div class="receipt">
+<h3>পেমেন্ট রসিদ</h3>
+<p>রসিদ নম্বর: <strong>${escapeHTML(p.receipt_no||"পুরোনো রসিদ")}</strong></p>
+<p>তারিখ: ${new Date(p.created_at).toLocaleDateString("bn-BD")}</p>
+<p>পেমেন্টের ধরন: ${escapeHTML(p.payment_type)}</p>
+${months?`<p>চাঁদার মাস: ${escapeHTML(months)}</p>`:""}
+<p>পরিমাণ: <strong>${taka(p.amount)}</strong></p>
+<p>মাধ্যম: ${escapeHTML(p.payment_method)}</p>
+<p>Transaction ID: ${escapeHTML(p.transaction_id)}</p>
+<p>অবস্থা: <span class="${statusClass}">${statusText}</span></p>
+<button onclick="downloadReceipt('${p.id}')">
+রসিদ PDF ডাউনলোড
+</button>
+</div>
+`;
+}).join("");
+}
+
+// রসিদ PDF
+async function downloadReceipt(id){
+
+const {data:p,error}=await db
+.from("payment_requests")
+.select("*")
+.eq("id",id)
+.eq("user_id",currentUser.id)
+.maybeSingle();
+
+if(error||!p){
+alert("রসিদ পাওয়া যায়নি।");
+return;
+}
+
+const printWindow=window.open("","_blank");
+
+if(!printWindow){
+alert("পপ-আপ ব্লক হয়েছে। ব্রাউজারে Pop-ups অনুমতি দিন।");
+return;
+}
+
+const months=(p.payment_months||[]).map(formatMonth).join(", ");
+
+const status=
+p.status==="approved"?"PAID / APPROVED":
+p.status==="rejected"?"REJECTED":
+"PENDING VERIFICATION";
+
+const logoUrl=
+"https://assafafoundationbd.github.io/as-safa-foundation/FB_IMG_1798391976986.jpg";
+
+printWindow.document.open();
+
+printWindow.document.write(`
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>As-Safa Foundation Receipt</title>
+<style>
+body{
+font-family:Arial,sans-serif;
+padding:30px;
+color:#222;
+}
+.logo{text-align:center}
+.logo img{
+width:90px;
+height:90px;
+object-fit:contain;
+}
+h2{
+text-align:center;
+color:#075b36;
+}
+.center{text-align:center}
+.receipt{
+border:2px solid #075b36;
+border-radius:10px;
+padding:20px;
+margin-top:25px;
+}
+.row{
+border-bottom:1px solid #ddd;
+padding:12px 0;
+}
+.status{
+text-align:center;
+font-weight:bold;
+color:${p.status==="approved"?"#087443":p.status==="rejected"?"#b42318":"#b7791f"};
+}
+@media print{
+body{padding:10px}
+}
+</style>
+</head>
+<body>
+
+<div class="logo">
+<img src="${logoUrl}" alt="Logo">
+</div>
+
+<h2>As-Safa Foundation</h2>
+<p class="center">বিশুদ্ধ নিয়ত, মানবতার সেবা</p>
+<h3 class="center">পেমেন্ট রসিদ</h3>
+
+<div class="receipt">
+<p class="row">রসিদ নম্বর: <strong>${escapeHTML(p.receipt_no||"পুরোনো রসিদ")}</strong></p>
+<p class="row">সদস্যের নাম: <strong>${escapeHTML(currentProfile.full_name)}</strong></p>
+<p class="row">Member ID: ${escapeHTML(currentProfile.member_id)}</p>
+<p class="row">তারিখ: ${new Date(p.created_at).toLocaleDateString("bn-BD")}</p>
+<p class="row">পেমেন্টের ধরন: ${escapeHTML(p.payment_type)}</p>
+${months?`<p class="row">চাঁদার মাস: ${escapeHTML(months)}</p>`:""}
+<p class="row">পরিমাণ: <strong>${taka(p.amount)}</strong></p>
+<p class="row">মাধ্যম: ${escapeHTML(p.payment_method)}</p>
+<p class="row">Transaction ID: ${escapeHTML(p.transaction_id)}</p>
+<p class="status">${status}</p>
+</div>
+
+<p class="center" style="margin-top:35px">
+As-Safa Foundation-এর পক্ষ থেকে ধন্যবাদ।
+</p>
+
+</body>
+</html>
+`);
+
+printWindow.document.close();
+
+const img=printWindow.document.querySelector("img");
+
+function printNow(){
+printWindow.focus();
+printWindow.print();
+}
+
+if(img.complete){
+printNow();
+}else{
+img.onload=printNow;
+img.onerror=printNow;
+}
+}
+
+// Logout
+async function logout(){
+await db.auth.signOut();
+window.location.href="login.html";
+}
+
 loadDashboard();
+
 </script>
 
 </body>
