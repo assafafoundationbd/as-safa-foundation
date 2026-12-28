@@ -4,343 +4,617 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>As-Safa Foundation Admin</title>
+
 <style>
 body{font-family:Arial,sans-serif;background:#f1f5f2;margin:0;padding:15px}
 h2{color:#075b36;text-align:center}
 .card{background:white;padding:15px;margin:15px 0;border-radius:10px;box-shadow:0 2px 6px #ccc}
 .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .summary .card{text-align:center;margin:5px 0;padding:12px 5px}
-.summary h3{font-size:14px}.summary p{font-size:18px;font-weight:bold}
-.income{color:#087443}.expense{color:#b42318}.balance{color:#075b36}
+.summary h3{font-size:14px}
+.summary p{font-size:18px;font-weight:bold}
+.income{color:#087443}
+.expense{color:#b42318}
+.balance{color:#075b36}
 button{background:#075b36;color:white;border:0;padding:10px 15px;border-radius:5px;margin:5px;cursor:pointer}
 .reject{background:#b42318}
 input,select{width:100%;padding:10px;box-sizing:border-box;margin-top:7px;border:1px solid #ccc;border-radius:5px}
-@media(max-width:400px){.summary h3{font-size:12px}.summary p{font-size:15px}}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{border:1px solid #ddd;padding:10px;text-align:left}
+th{background:#075b36;color:white}
+tr:nth-child(even){background:#f1f5f2}
+@media(max-width:400px){
+.summary h3{font-size:12px}
+.summary p{font-size:15px}
+}
 </style>
 </head>
+
 <body>
+
 <h2>As-Safa Foundation</h2>
-  <div style="text-align:center; margin:12px;">
-  <a href="index.html" style="display:inline-block; background:#075b36; color:white; padding:10px 18px; border-radius:7px; text-decoration:none; font-weight:bold;">
-    🏠 হোম পেজে ফিরুন
-  </a>
+
+<div style="text-align:center;margin:12px;">
+<a href="index.html" style="display:inline-block;background:#075b36;color:white;padding:10px 18px;border-radius:7px;text-decoration:none;font-weight:bold;">
+🏠 হোম পেজে ফিরুন
+</a>
 </div>
+
 <h3 style="text-align:center">Admin Dashboard</h3>
 
 <div class="card">
-  <p>Admin: <span id="adminEmail">যাচাই হচ্ছে...</span></p>
-  <button onclick="logout()">Logout</button>
+<p>Admin: <span id="adminEmail">যাচাই হচ্ছে...</span></p>
+<button onclick="logout()">Logout</button>
 </div>
 
 <h3>ফাউন্ডেশনের আর্থিক হিসাব</h3>
+
 <div class="summary">
-  <div class="card"><h3>মোট আয়</h3><p class="income" id="totalIncome">লোড হচ্ছে...</p></div>
-  <div class="card"><h3>মোট ব্যয়</h3><p class="expense" id="totalExpense">লোড হচ্ছে...</p></div>
-  <div class="card"><h3>বর্তমান ব্যালেন্স</h3><p class="balance" id="balance">লোড হচ্ছে...</p></div>
+<div class="card">
+<h3>মোট আয়</h3>
+<p class="income" id="totalIncome">লোড হচ্ছে...</p>
 </div>
 
 <div class="card">
-  <h3>মাসিক আর্থিক প্রতিবেদন</h3>
-  <label for="reportMonth">মাস নির্বাচন করুন:</label>
-  <input type="month" id="reportMonth">
-  <button onclick="generateMonthlyReport()">রিপোর্ট দেখুন</button>
-  <div id="monthlyReport" style="margin-top:15px">মাস নির্বাচন করে রিপোর্ট দেখুন।</div>
-  <button onclick="downloadMonthlyPDF()">PDF ডাউনলোড</button>
+<h3>মোট ব্যয়</h3>
+<p class="expense" id="totalExpense">লোড হচ্ছে...</p>
 </div>
 
 <div class="card">
-  <h3>নতুন আয় / ব্যয় যোগ করুন</h3>
-  <label for="transactionType">লেনদেনের ধরন:</label>
-  <select id="transactionType">
-    <option value="income">আয়</option><option value="expense">ব্যয়</option>
-  </select>
-  <label for="transactionAmount">টাকার পরিমাণ:</label>
-  <input type="number" id="transactionAmount" min="1" placeholder="টাকার পরিমাণ লিখুন">
-  <label for="transactionDescription">বিবরণ:</label>
-  <input type="text" id="transactionDescription" placeholder="লেনদেনের বিবরণ লিখুন">
-  <button onclick="addTransaction()">লেনদেন সংরক্ষণ করুন</button>
+<h3>বর্তমান ব্যালেন্স</h3>
+<p class="balance" id="balance">লোড হচ্ছে...</p>
+</div>
 </div>
 
 <div class="card">
-  <h3>আয়-ব্যয়ের বিস্তারিত হিসাব</h3>
-  <div id="transactionHistory">হিসাব লোড হচ্ছে...</div>
+<h3>মাসিক আর্থিক প্রতিবেদন</h3>
+<label for="reportMonth">মাস নির্বাচন করুন:</label>
+<input type="month" id="reportMonth">
+<button onclick="generateMonthlyReport()">রিপোর্ট দেখুন</button>
+<div id="monthlyReport" style="margin-top:15px">মাস নির্বাচন করে রিপোর্ট দেখুন।</div>
+<button onclick="downloadMonthlyPDF()">PDF ডাউনলোড</button>
 </div>
 
 <div class="card">
-  <h3>সদস্যদের পেমেন্ট যাচাই</h3>
-  <div id="payments">পেমেন্ট লোড হচ্ছে...</div>
+<h3>নতুন আয় / ব্যয় যোগ করুন</h3>
+
+<label for="transactionType">লেনদেনের ধরন:</label>
+<select id="transactionType">
+<option value="income">আয়</option>
+<option value="expense">ব্যয়</option>
+</select>
+
+<label for="transactionAmount">টাকার পরিমাণ:</label>
+<input type="number" id="transactionAmount" min="1" placeholder="টাকার পরিমাণ লিখুন">
+
+<label for="transactionDescription">বিবরণ:</label>
+<input type="text" id="transactionDescription" placeholder="লেনদেনের বিবরণ লিখুন">
+
+<button onclick="addTransaction()">লেনদেন সংরক্ষণ করুন</button>
+</div>
+
+<div class="card">
+<h3>আয়-ব্যয়ের বিস্তারিত হিসাব</h3>
+<div id="transactionHistory">হিসাব লোড হচ্ছে...</div>
+</div>
+
+<div class="card">
+<h3>সদস্যদের পেমেন্ট যাচাই</h3>
+<div id="payments">পেমেন্ট লোড হচ্ছে...</div>
+</div>
+
+<!-- সদস্য ব্যবস্থাপনা -->
+<div class="card" id="memberManagement">
+<h2>সদস্য ব্যবস্থাপনা</h2>
+
+<div style="background:#075b36;color:white;padding:15px;border-radius:8px;margin-bottom:15px;">
+মোট সদস্য: <strong id="totalMembers">লোড হচ্ছে...</strong>
+</div>
+
+<div style="overflow-x:auto;">
+<table>
+<thead>
+<tr>
+<th>Member ID</th>
+<th>নাম</th>
+<th>ফোন</th>
+<th>ক্যাটাগরি</th>
+<th>মাসিক চাঁদা</th>
+</tr>
+</thead>
+
+<tbody id="membersList">
+<tr><td colspan="5">সদস্যদের তথ্য লোড হচ্ছে...</td></tr>
+</tbody>
+</table>
+</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-function taka(value){return "৳" + Number(value || 0).toLocaleString("en-US");}
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-// মোট আয়, ব্যয় ও ব্যালেন্স
-async function loadFinancialSummary(){
-  const incomeBox=document.getElementById("totalIncome");
-  const expenseBox=document.getElementById("totalExpense");
-  const balanceBox=document.getElementById("balance");
-
-  const {data:payments,error:paymentError}=await db.from("payment_requests")
-    .select("amount").eq("status","approved");
-  if(paymentError){incomeBox.innerText="সমস্যা";console.error(paymentError.message);return;}
-
-  const {data:transactions,error:transactionError}=await db.from("transactions")
-    .select("type, amount");
-  if(transactionError){expenseBox.innerText="সমস্যা";console.error(transactionError.message);return;}
-
-  const paymentIncome=(payments||[]).reduce((s,p)=>s+Number(p.amount||0),0);
-  const otherIncome=(transactions||[]).filter(t=>t.type==="income")
-    .reduce((s,t)=>s+Number(t.amount||0),0);
-  const totalExpense=(transactions||[]).filter(t=>t.type==="expense")
-    .reduce((s,t)=>s+Number(t.amount||0),0);
-  const totalIncome=paymentIncome+otherIncome;
-  incomeBox.innerText=taka(totalIncome);
-  expenseBox.innerText=taka(totalExpense);
-  balanceBox.innerText=taka(totalIncome-totalExpense);
-}
-
-// আয়-ব্যয়ের বিস্তারিত তালিকা
-async function loadTransactionHistory(){
-  const box=document.getElementById("transactionHistory");
-  const {data,error}=await db.from("transactions").select("*").order("created_at",{ascending:false});
-  if(error){box.innerText="হিসাব লোড হয়নি: "+error.message;return;}
-  if(!data||data.length===0){box.innerText="এখনো কোনো আয়-ব্যয়ের হিসাব নেই।";return;}
-  box.innerHTML=data.map(t=>`
-    <div class="card">
-      <p>তারিখ: ${new Date(t.created_at).toLocaleString("bn-BD")}</p>
-      <p>ধরন: ${t.type==="income"?"আয়":"ব্যয়"}</p>
-      <p>পরিমাণ: ${taka(t.amount)}</p>
-      <p>বিবরণ: ${escapeHTML(t.description||"নেই")}</p>
-      <button onclick="editTransaction('${t.id}')">✏️ Edit</button>
-      <button class="reject" onclick="deleteTransaction('${t.id}')">🗑️ Delete</button>
-    </div>`).join("");
+function taka(value){
+return "৳" + Number(value || 0).toLocaleString("en-US");
 }
 
 function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+return String(value).replace(/[&<>"']/g,ch=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[ch]));
+}
+
+// Admin যাচাই
+async function checkAdmin(){
+const {data:{user},error:authError}=await db.auth.getUser();
+
+if(authError || !user){
+window.location.href="login.html";
+return null;
+}
+
+const {data:profile,error}=await db.from("profiles")
+.select("role")
+.eq("id",user.id)
+.maybeSingle();
+
+if(error || !profile || profile.role!=="admin"){
+alert("আপনার Admin অনুমতি নেই।");
+window.location.href="index.html";
+return null;
+}
+
+document.getElementById("adminEmail").innerText=user.email || "Admin";
+return user;
+}
+
+// আর্থিক হিসাব
+async function loadFinancialSummary(){
+
+const incomeBox=document.getElementById("totalIncome");
+const expenseBox=document.getElementById("totalExpense");
+const balanceBox=document.getElementById("balance");
+
+const {data:payments,error:paymentError}=await db.from("payment_requests")
+.select("amount").eq("status","approved");
+
+if(paymentError){
+incomeBox.innerText="সমস্যা";
+console.error(paymentError.message);
+return;
+}
+
+const {data:transactions,error}=await db.from("transactions")
+.select("type,amount");
+
+if(error){
+expenseBox.innerText="সমস্যা";
+console.error(error.message);
+return;
+}
+
+const paymentIncome=(payments||[]).reduce((s,p)=>s+Number(p.amount||0),0);
+
+const otherIncome=(transactions||[])
+.filter(t=>t.type==="income")
+.reduce((s,t)=>s+Number(t.amount||0),0);
+
+const totalExpense=(transactions||[])
+.filter(t=>t.type==="expense")
+.reduce((s,t)=>s+Number(t.amount||0),0);
+
+const totalIncome=paymentIncome+otherIncome;
+
+incomeBox.innerText=taka(totalIncome);
+expenseBox.innerText=taka(totalExpense);
+balanceBox.innerText=taka(totalIncome-totalExpense);
+}
+
+// আয়-ব্যয়ের তালিকা
+async function loadTransactionHistory(){
+
+const box=document.getElementById("transactionHistory");
+
+const {data,error}=await db.from("transactions")
+.select("*")
+.order("created_at",{ascending:false});
+
+if(error){
+box.innerText="হিসাব লোড হয়নি: "+error.message;
+return;
+}
+
+if(!data || data.length===0){
+box.innerText="এখনো কোনো আয়-ব্যয়ের হিসাব নেই।";
+return;
+}
+
+box.innerHTML=data.map(t=>`
+<div class="card">
+<p>তারিখ: ${new Date(t.created_at).toLocaleString("bn-BD")}</p>
+<p>ধরন: ${t.type==="income"?"আয়":"ব্যয়"}</p>
+<p>পরিমাণ: ${taka(t.amount)}</p>
+<p>বিবরণ: ${escapeHTML(t.description||"নেই")}</p>
+<button onclick="editTransaction('${t.id}')">✏️ Edit</button>
+<button class="reject" onclick="deleteTransaction('${t.id}')">🗑️ Delete</button>
+</div>
+`).join("");
 }
 
 // হিসাব এডিট
 async function editTransaction(id){
-  const amount=prompt("নতুন পরিমাণ লিখুন:");
-  if(amount===null)return;
-  if(!amount.trim()||Number(amount)<=0){alert("সঠিক পরিমাণ লিখুন।");return;}
-  const description=prompt("নতুন বিবরণ লিখুন:");
-  if(description===null)return;
-  if(!description.trim()){alert("বিবরণ খালি রাখা যাবে না।");return;}
-  const {error}=await db.from("transactions").update({
-    amount:Number(amount),description:description.trim()
-  }).eq("id",id);
-  if(error){alert("আপডেট হয়নি: "+error.message);return;}
-  alert("হিসাব সফলভাবে আপডেট হয়েছে।");
-  await loadTransactionHistory();await loadFinancialSummary();
+
+const amount=prompt("নতুন পরিমাণ লিখুন:");
+
+if(amount===null)return;
+
+if(!amount.trim() || Number(amount)<=0){
+alert("সঠিক পরিমাণ লিখুন।");
+return;
+}
+
+const description=prompt("নতুন বিবরণ লিখুন:");
+
+if(description===null)return;
+
+if(!description.trim()){
+alert("বিবরণ খালি রাখা যাবে না।");
+return;
+}
+
+const {error}=await db.from("transactions")
+.update({
+amount:Number(amount),
+description:description.trim()
+})
+.eq("id",id);
+
+if(error){
+alert("আপডেট হয়নি: "+error.message);
+return;
+}
+
+alert("হিসাব সফলভাবে আপডেট হয়েছে।");
+
+await loadTransactionHistory();
+await loadFinancialSummary();
 }
 
 // হিসাব ডিলিট
 async function deleteTransaction(id){
-  if(!confirm("আপনি কি এই হিসাবটি মুছে ফেলতে চান?"))return;
-  const {error}=await db.from("transactions").delete().eq("id",id);
-  if(error){alert("মুছে ফেলা যায়নি: "+error.message);return;}
-  alert("হিসাব মুছে ফেলা হয়েছে।");
-  await loadTransactionHistory();await loadFinancialSummary();
+
+if(!confirm("আপনি কি এই হিসাবটি মুছে ফেলতে চান?"))return;
+
+const {error}=await db.from("transactions")
+.delete().eq("id",id);
+
+if(error){
+alert("মুছে ফেলা যায়নি: "+error.message);
+return;
 }
 
-// নতুন আয় অথবা ব্যয় যোগ
+alert("হিসাব মুছে ফেলা হয়েছে।");
+
+await loadTransactionHistory();
+await loadFinancialSummary();
+}
+
+// নতুন আয় অথবা ব্যয়
 async function addTransaction(){
-  const type=document.getElementById("transactionType").value;
-  const amount=Number(document.getElementById("transactionAmount").value);
-  const description=document.getElementById("transactionDescription").value.trim();
-  if(!amount||amount<=0){alert("সঠিক টাকার পরিমাণ লিখুন।");return;}
-  if(!description){alert("লেনদেনের বিবরণ লিখুন।");return;}
-  const {error}=await db.from("transactions").insert([{type,amount,description}]);
-  if(error){alert("লেনদেন সংরক্ষণ হয়নি: "+error.message);return;}
-  alert("লেনদেন সফলভাবে সংরক্ষণ হয়েছে।");
-  document.getElementById("transactionAmount").value="";
-  document.getElementById("transactionDescription").value="";
-  await loadFinancialSummary();await loadTransactionHistory();
+
+const type=document.getElementById("transactionType").value;
+const amount=Number(document.getElementById("transactionAmount").value);
+const description=document.getElementById("transactionDescription").value.trim();
+
+if(!amount || amount<=0){
+alert("সঠিক টাকার পরিমাণ লিখুন।");
+return;
 }
 
-// মাসিক আর্থিক রিপোর্ট
+if(!description){
+alert("লেনদেনের বিবরণ লিখুন।");
+return;
+}
+
+const {error}=await db.from("transactions")
+.insert([{type,amount,description}]);
+
+if(error){
+alert("লেনদেন সংরক্ষণ হয়নি: "+error.message);
+return;
+}
+
+alert("লেনদেন সফলভাবে সংরক্ষণ হয়েছে।");
+
+document.getElementById("transactionAmount").value="";
+document.getElementById("transactionDescription").value="";
+
+await loadFinancialSummary();
+await loadTransactionHistory();
+}
+
+// মাসিক রিপোর্ট
 let latestMonthlyReport=null;
+
 async function generateMonthlyReport(){
-  const month=document.getElementById("reportMonth").value;
-  const box=document.getElementById("monthlyReport");
-  if(!month){alert("প্রথমে মাস নির্বাচন করুন।");return;}
-  box.innerText="রিপোর্ট তৈরি হচ্ছে...";
 
-  // বাংলাদেশ সময় (UTC+6) অনুযায়ী নির্বাচিত মাসের শুরু ও শেষ
-  const [year,mon]=month.split("-").map(Number);
-  const startDate=new Date(Date.UTC(year,mon-1,1)-6*60*60*1000);
-  const endDate=new Date(Date.UTC(year,mon,1)-6*60*60*1000);
+const month=document.getElementById("reportMonth").value;
+const box=document.getElementById("monthlyReport");
 
-  const {data:payments,error:paymentError}=await db.from("payment_requests")
-    .select("amount, created_at").eq("status","approved")
-    .gte("created_at",startDate.toISOString()).lt("created_at",endDate.toISOString());
-  if(paymentError){box.innerText="পেমেন্ট লোড হয়নি: "+paymentError.message;return;}
-
-  const {data:transactions,error}=await db.from("transactions")
-    .select("type, amount, created_at, description")
-    .gte("created_at",startDate.toISOString()).lt("created_at",endDate.toISOString());
-  if(error){box.innerText="হিসাব লোড হয়নি: "+error.message;return;}
-
-  const paymentIncome=(payments||[]).reduce((s,p)=>s+Number(p.amount||0),0);
-  const otherIncome=(transactions||[]).filter(t=>t.type==="income")
-    .reduce((s,t)=>s+Number(t.amount||0),0);
-  const expense=(transactions||[]).filter(t=>t.type==="expense")
-    .reduce((s,t)=>s+Number(t.amount||0),0);
-  const income=paymentIncome+otherIncome;
-  const balance=income-expense;
-
-  latestMonthlyReport={month,income,expense,balance};
-  box.innerHTML=`
-    <h3>মাসিক প্রতিবেদন: ${escapeHTML(month)}</h3>
-    <p>মোট আয়: <strong>${taka(income)}</strong></p>
-    <p>মোট ব্যয়: <strong>${taka(expense)}</strong></p>
-    <p>মাস শেষে উদ্বৃত্ত: <strong>${taka(balance)}</strong></p>`;
+if(!month){
+alert("প্রথমে মাস নির্বাচন করুন।");
+return;
 }
 
-// বাংলা লেখা ঠিক রেখে লোগোসহ PDF সংরক্ষণ
+box.innerText="রিপোর্ট তৈরি হচ্ছে...";
+
+const [year,mon]=month.split("-").map(Number);
+
+const startDate=new Date(Date.UTC(year,mon-1,1)-6*60*60*1000);
+const endDate=new Date(Date.UTC(year,mon,1)-6*60*60*1000);
+
+const {data:payments,error:paymentError}=await db.from("payment_requests")
+.select("amount,created_at")
+.eq("status","approved")
+.gte("created_at",startDate.toISOString())
+.lt("created_at",endDate.toISOString());
+
+if(paymentError){
+box.innerText="পেমেন্ট লোড হয়নি: "+paymentError.message;
+return;
+}
+
+const {data:transactions,error}=await db.from("transactions")
+.select("type,amount,created_at,description")
+.gte("created_at",startDate.toISOString())
+.lt("created_at",endDate.toISOString());
+
+if(error){
+box.innerText="হিসাব লোড হয়নি: "+error.message;
+return;
+}
+
+const paymentIncome=(payments||[])
+.reduce((s,p)=>s+Number(p.amount||0),0);
+
+const otherIncome=(transactions||[])
+.filter(t=>t.type==="income")
+.reduce((s,t)=>s+Number(t.amount||0),0);
+
+const expense=(transactions||[])
+.filter(t=>t.type==="expense")
+.reduce((s,t)=>s+Number(t.amount||0),0);
+
+const income=paymentIncome+otherIncome;
+const balance=income-expense;
+
+latestMonthlyReport={month,income,expense,balance};
+
+box.innerHTML=`
+<h3>মাসিক প্রতিবেদন: ${escapeHTML(month)}</h3>
+<p>মোট আয়: <strong>${taka(income)}</strong></p>
+<p>মোট ব্যয়: <strong>${taka(expense)}</strong></p>
+<p>মাস শেষে উদ্বৃত্ত: <strong>${taka(balance)}</strong></p>
+`;
+}
+
+// PDF তৈরি
 function downloadMonthlyPDF(){
-  if(!latestMonthlyReport ||
-     latestMonthlyReport.month!==document.getElementById("reportMonth").value){
-    alert("আগে মাস নির্বাচন করে রিপোর্ট দেখুন।");
-    return;
-  }
 
-  const r=latestMonthlyReport;
-  const printWindow=window.open("","_blank");
+if(!latestMonthlyReport ||
+latestMonthlyReport.month!==document.getElementById("reportMonth").value){
 
-  if(!printWindow){
-    alert("পপ-আপ ব্লক হয়েছে। ব্রাউজারে Pop-ups অনুমতি দিন।");
-    return;
-  }
+alert("আগে মাস নির্বাচন করে রিপোর্ট দেখুন।");
+return;
+}
 
-  const logoUrl="https://assafafoundationbd.github.io/as-safa-foundation/FB_IMG_1798391976986.jpg";
-  printWindow.document.open();
-  printWindow.document.write(`<!DOCTYPE html>
-  <html lang="bn">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>As-Safa Foundation Monthly Report</title>
+const r=latestMonthlyReport;
+const printWindow=window.open("","_blank");
 
-    <style>
-      body{font-family:Arial,sans-serif;padding:35px;color:#222}
-      .logo{text-align:center;margin-bottom:10px}
-      .logo img{width:100px;height:100px;object-fit:contain}
-      h2{color:#075b36;text-align:center;margin-bottom:5px}
-      .slogan{text-align:center;margin-top:0}
-      .report{border:1px solid #bbb;border-radius:8px;padding:22px;margin-top:30px;font-size:18px}
-      .line{border-bottom:1px solid #ddd;padding:12px 0}
-      .foot{text-align:center;margin-top:40px;font-size:13px;color:#555}
-      @media print{body{padding:15px}}
-    </style>
-  </head>
+if(!printWindow){
+alert("পপ-আপ ব্লক হয়েছে। ব্রাউজারে Pop-ups অনুমতি দিন।");
+return;
+}
 
-  <body>
-    <div class="logo">
-      <img id="foundationLogo" src="${logoUrl}" alt="As-Safa Foundation Logo">
-    </div>
+const logoUrl="https://assafafoundationbd.github.io/as-safa-foundation/FB_IMG_1798391976986.jpg";
 
-    <h2>As-Safa Foundation</h2>
-    <p class="slogan">বিশুদ্ধ নিয়ত, মানবতার সেবা</p>
+printWindow.document.open();
 
-    <div class="report">
-      <h3 style="text-align:center">মাসিক আর্থিক প্রতিবেদন</h3>
-      <p class="line">প্রতিবেদনের মাস: <strong>${escapeHTML(r.month)}</strong></p>
-      <p class="line">মোট আয়: <strong>${taka(r.income)}</strong></p>
-      <p class="line">মোট ব্যয়: <strong>${taka(r.expense)}</strong></p>
-      <p class="line">মাস শেষে উদ্বৃত্ত: <strong>${taka(r.balance)}</strong></p>
-    </div>
+printWindow.document.write(`<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>As-Safa Foundation Monthly Report</title>
+<style>
+body{font-family:Arial,sans-serif;padding:35px;color:#222}
+.logo{text-align:center;margin-bottom:10px}
+.logo img{width:100px;height:100px;object-fit:contain}
+h2{color:#075b36;text-align:center;margin-bottom:5px}
+.slogan{text-align:center;margin-top:0}
+.report{border:1px solid #bbb;border-radius:8px;padding:22px;margin-top:30px;font-size:18px}
+.line{border-bottom:1px solid #ddd;padding:12px 0}
+.foot{text-align:center;margin-top:40px;font-size:13px;color:#555}
+@media print{body{padding:15px}}
+</style>
+</head>
 
-    <p class="foot">প্রতিবেদনটি As-Safa Foundation-এর হিসাবের ভিত্তিতে প্রস্তুত।</p>
-  </body>
-  </html>`);
+<body>
 
-  printWindow.document.close();
+<div class="logo">
+<img id="foundationLogo" src="${logoUrl}" alt="Foundation Logo">
+</div>
 
-  const logo=printWindow.document.getElementById("foundationLogo");
+<h2>As-Safa Foundation</h2>
+<p class="slogan">বিশুদ্ধ নিয়ত, মানবতার সেবা</p>
 
-  const printWhenReady=()=>{
-    printWindow.focus();
-    printWindow.print();
-  };
+<div class="report">
+<h3 style="text-align:center">মাসিক আর্থিক প্রতিবেদন</h3>
+<p class="line">প্রতিবেদনের মাস: <strong>${escapeHTML(r.month)}</strong></p>
+<p class="line">মোট আয়: <strong>${taka(r.income)}</strong></p>
+<p class="line">মোট ব্যয়: <strong>${taka(r.expense)}</strong></p>
+<p class="line">মাস শেষে উদ্বৃত্ত: <strong>${taka(r.balance)}</strong></p>
+</div>
 
-  if(logo.complete){
-    printWhenReady();
-  }else{
-    logo.onload=printWhenReady;
-    logo.onerror=printWhenReady;
-  }
+<p class="foot">প্রতিবেদনটি As-Safa Foundation-এর হিসাবের ভিত্তিতে প্রস্তুত।</p>
+
+</body>
+</html>`);
+
+printWindow.document.close();
+
+const logo=printWindow.document.getElementById("foundationLogo");
+
+const printWhenReady=()=>{
+printWindow.focus();
+printWindow.print();
+};
+
+if(logo.complete){
+printWhenReady();
+}else{
+logo.onload=printWhenReady;
+logo.onerror=printWhenReady;
+}
 }
 
 // সদস্যদের পেমেন্ট দেখানো
 async function loadPayments(){
-  const box=document.getElementById("payments");
-  try{
-    const {data:{user},error:authError}=await db.auth.getUser();
-    if(authError||!user){window.location.href="login.html";return;}
 
-    const {data:profile,error:profileError}=await db.from("profiles")
-      .select("role").eq("id",user.id).maybeSingle();
-    if(profileError||!profile||profile.role!=="admin"){
-      box.innerText="আপনার Admin অনুমতি নেই।";return;
-    }
+const box=document.getElementById("payments");
 
-    document.getElementById("adminEmail").innerText=user.email||"Admin";
-    await loadFinancialSummary();
-    await loadTransactionHistory();
+const {data:payments,error}=await db.from("payment_requests")
+.select("*")
+.order("created_at",{ascending:false});
 
-    const {data:payments,error}=await db.from("payment_requests")
-      .select("*").order("created_at",{ascending:false});
-    if(error){box.innerText="সমস্যা: "+error.message;return;}
-    if(!payments||payments.length===0){box.innerText="কোনো পেমেন্ট পাওয়া যায়নি।";return;}
+if(error){
+box.innerText="সমস্যা: "+error.message;
+return;
+}
 
-    const userIds=[...new Set(payments.map(p=>p.user_id))];
-    const {data:members,error:memberError}=await db.from("profiles")
-      .select("id, full_name, member_id").in("id",userIds);
-    if(memberError){box.innerText="সদস্যের তথ্য পাওয়া যায়নি: "+memberError.message;return;}
+if(!payments || payments.length===0){
+box.innerText="কোনো পেমেন্ট পাওয়া যায়নি।";
+return;
+}
 
-    box.innerHTML=payments.map(p=>{
-      const member=(members||[]).find(m=>m.id===p.user_id);
-      return `<div class="card">
-        <p>সদস্যের নাম: ${escapeHTML(member?.full_name||"নাম পাওয়া যায়নি")}</p>
-        <p>Member ID: ${escapeHTML(member?.member_id||"পাওয়া যায়নি")}</p>
-        <p>ধরন: ${escapeHTML(p.payment_type)}</p>
-        <p>পরিমাণ: ${taka(p.amount)}</p>
-        <p>মাধ্যম: ${escapeHTML(p.payment_method)}</p>
-        <p>Transaction ID: ${escapeHTML(p.transaction_id)}</p>
-        <p>অবস্থা: ${escapeHTML(p.status)}</p>
-        ${p.status==="pending"?`
-          <button onclick="updateStatus('${p.id}','approved')">Approve</button>
-          <button class="reject" onclick="updateStatus('${p.id}','rejected')">Reject</button>`:""}
-      </div>`;
-    }).join("");
-  }catch(err){box.innerText="সমস্যা হয়েছে: "+err.message;}
+const userIds=[...new Set(payments.map(p=>p.user_id))];
+
+const {data:members,error:memberError}=await db.from("profiles")
+.select("id,full_name,member_id")
+.in("id",userIds);
+
+if(memberError){
+box.innerText="সদস্যের তথ্য পাওয়া যায়নি: "+memberError.message;
+return;
+}
+
+box.innerHTML=payments.map(p=>{
+
+const member=(members||[]).find(m=>m.id===p.user_id);
+
+return `
+<div class="card">
+<p>সদস্যের নাম: ${escapeHTML(member?.full_name||"নাম পাওয়া যায়নি")}</p>
+<p>Member ID: ${escapeHTML(member?.member_id||"পাওয়া যায়নি")}</p>
+<p>ধরন: ${escapeHTML(p.payment_type)}</p>
+<p>পরিমাণ: ${taka(p.amount)}</p>
+<p>মাধ্যম: ${escapeHTML(p.payment_method)}</p>
+<p>Transaction ID: ${escapeHTML(p.transaction_id)}</p>
+<p>অবস্থা: ${escapeHTML(p.status)}</p>
+
+${p.status==="pending"?`
+<button onclick="updateStatus('${p.id}','approved')">Approve</button>
+<button class="reject" onclick="updateStatus('${p.id}','rejected')">Reject</button>
+`:""}
+
+</div>
+`;
+}).join("");
 }
 
 // পেমেন্ট Approve অথবা Reject
 async function updateStatus(id,status){
-  const {error}=await db.from("payment_requests").update({status}).eq("id",id);
-  if(error){alert("আপডেট হয়নি: "+error.message);return;}
-  alert("পেমেন্টের অবস্থা পরিবর্তন হয়েছে।");
-  latestMonthlyReport=null;
-  await loadFinancialSummary();await loadPayments();
+
+const {error}=await db.from("payment_requests")
+.update({status}).eq("id",id);
+
+if(error){
+alert("আপডেট হয়নি: "+error.message);
+return;
+}
+
+alert("পেমেন্টের অবস্থা পরিবর্তন হয়েছে।");
+
+latestMonthlyReport=null;
+
+await loadFinancialSummary();
+await loadPayments();
+}
+
+// সকল সদস্যের তালিকা
+async function loadMembers(){
+
+const box=document.getElementById("membersList");
+const total=document.getElementById("totalMembers");
+
+const {data,error}=await db.from("profiles")
+.select("member_id,full_name,phone,category,monthly_fee,created_at")
+.order("created_at",{ascending:false});
+
+if(error){
+box.innerHTML="<tr><td colspan='5'>সদস্যদের তথ্য পাওয়া যায়নি।</td></tr>";
+console.error(error.message);
+return;
+}
+
+total.innerText=(data||[]).length;
+
+if(!data || data.length===0){
+box.innerHTML="<tr><td colspan='5'>কোনো সদস্য পাওয়া যায়নি।</td></tr>";
+return;
+}
+
+box.innerHTML=data.map(member=>`
+<tr>
+<td>${escapeHTML(member.member_id||"নেই")}</td>
+<td>${escapeHTML(member.full_name||"নেই")}</td>
+<td>${escapeHTML(member.phone||"নেই")}</td>
+<td>${escapeHTML(member.category||"General Member")}</td>
+<td>${taka(member.monthly_fee)}</td>
+</tr>
+`).join("");
 }
 
 // Admin Logout
 async function logout(){
-  await db.auth.signOut();
-  window.location.href="login.html";
+await db.auth.signOut();
+window.location.href="login.html";
 }
 
 // Dashboard চালু
-loadPayments();
+async function startDashboard(){
+
+const user=await checkAdmin();
+
+if(!user)return;
+
+await loadFinancialSummary();
+await loadTransactionHistory();
+await loadPayments();
+await loadMembers();
+
+}
+
+startDashboard();
+
 </script>
+
 </body>
 </html>
