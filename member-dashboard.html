@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Member Dashboard | As-Safa Foundation</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f7f4;
+    color: #263b30;
+}
+
+header {
+    background: #064b35;
+    color: white;
+    padding: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+header h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.logout {
+    background: #ffffff;
+    color: #064b35;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    padding: 18px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px #00000012;
+}
+
+h3 {
+    color: #075b40;
+    margin-top: 0;
+}
+
+.info p {
+    margin: 10px 0;
+    overflow-wrap: anywhere;
+}
+
+label {
+    display: block;
+    margin-top: 12px;
+    font-weight: bold;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    margin-top: 6px;
+    border: 1px solid #ccd8d0;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+button.submit {
+    width: 100%;
+    background: #08764f;
+    color: white;
+    border: none;
+    padding: 13px;
+    margin-top: 16px;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th, td {
+    border-bottom: 1px solid #ddd;
+    padding: 10px 6px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #68776d;
+    font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>As-Safa Foundation</h2>
+    <button class="logout" id="logoutBtn">Logout</button>
+</header>
+
+<div class="container">
+
+    <div class="card">
+        <h3>সদস্য ড্যাশবোর্ড</h3>
+        <p>আসসালামু আলাইকুম। As-Safa Foundation-এ আপনাকে স্বাগতম।</p>
+    </div>
+
+    <div class="card info">
+        <h3>আমার তথ্য</h3>
+
+        <p><b>নাম:</b> <span id="memberName">লোড হচ্ছে...</span></p>
+        <p><b>Member ID:</b> <span id="memberId">লোড হচ্ছে...</span></p>
+        <p><b>মোবাইল:</b> <span id="memberPhone">লোড হচ্ছে...</span></p>
+        <p><b>ইমেইল:</b> <span id="memberEmail">লোড হচ্ছে...</span></p>
+        <p><b>সদস্যের ধরন:</b> <span id="memberCategory">লোড হচ্ছে...</span></p>
+        <p><b>মাসিক চাঁদা:</b> ৳<span id="monthlyFee">0</span></p>
+    </div>
+
+    <div class="card">
+        <h3>মাসিক চাঁদা / অতিরিক্ত অনুদান</h3>
+
+        <label>পেমেন্টের ধরন</label>
+        <select id="paymentType">
+            <option value="Monthly Fee">মাসিক চাঁদা</option>
+            <option value="Donation">অতিরিক্ত অনুদান</option>
+        </select>
+
+        <label>টাকার পরিমাণ (৳)</label>
+        <input type="number" id="amount" min="10" placeholder="টাকার পরিমাণ লিখুন">
+
+        <label>পেমেন্ট মাধ্যম</label>
+        <select id="paymentMethod">
+            <option value="">পেমেন্ট মাধ্যম নির্বাচন করুন</option>
+            <option value="bKash">বিকাশ</option>
+            <option value="Nagad">নগদ</option>
+            <option value="Rocket">রকেট</option>
+            <option value="Bank Card">ব্যাংক কার্ড</option>
+        </select>
+
+        <label>Transaction ID</label>
+        <input type="text" id="transactionId"
+               placeholder="Transaction ID লিখুন">
+
+        <button class="submit" id="paymentBtn" onclick="submitPayment()">
+            পেমেন্ট তথ্য জমা দিন
+        </button>
+
+        <p id="paymentMessage"></p>
+        <small>
+            নোট: এই ফর্মটি পেমেন্টের তথ্য জমা দেবে।
+            এটি সরাসরি টাকা গ্রহণ করে না। পেমেন্ট যাচাইয়ের পর
+            প্রশাসন পেমেন্টের স্ট্যাটাস আপডেট করবে।
+        </small>
+    </div>
+
+    <div class="card">
+        <h3>আমার পেমেন্ট ইতিহাস</h3>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ধরন</th>
+                        <th>পরিমাণ</th>
+                        <th>মাধ্যম</th>
+                        <th>Transaction ID</th>
+                        <th>স্ট্যাটাস</th>
+                    </tr>
+                </thead>
+
+                <tbody id="paymentHistory">
+                    <tr>
+                        <td colspan="5">তথ্য লোড হচ্ছে...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    As-Safa Foundation — বিশুদ্ধ নিয়ত, মানবতার সেবা
+</footer>
+
+<script>
+const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+let currentUser = null;
+
+function safeText(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        }[char];
+    });
+}
+
+async function loadDashboard() {
+
+    const { data: authData, error: authError } =
+        await db.auth.getUser();
+
+    if (authError || !authData.user) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    currentUser = authData.user;
+
+    const { data: profile, error: profileError } =
+        await db
+        .from("profiles")
+        .select("member_id, full_name, phone, email, category, monthly_fee")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+    if (profileError) {
+        alert("সদস্যের তথ্য লোড করা যায়নি।");
+        console.error(profileError);
+        return;
+    }
+
+    if (!profile) {
+        alert("আপনার সদস্যের তথ্য পাওয়া যায়নি।");
+        return;
+    }
+
+    document.getElementById("memberName").textContent =
+        profile.full_name || "তথ্য নেই";
+
+    document.getElementById("memberId").textContent =
+        profile.member_id || "এখনো নির্ধারিত হয়নি";
+
+    document.getElementById("memberPhone").textContent =
+        profile.phone || "তথ্য নেই";
+
+    document.getElementById("memberEmail").textContent =
+        profile.email || currentUser.email || "তথ্য নেই";
+
+    document.getElementById("memberCategory").textContent =
+        profile.category || "তথ্য নেই";
+
+    document.getElementById("monthlyFee").textContent =
+        profile.monthly_fee ?? 0;
+
+    loadPaymentHistory();
+}
+
+async function loadPaymentHistory() {
+
+    const history = document.getElementById("paymentHistory");
+
+    const { data, error } = await db
+        .from("payment_requests")
+        .select("payment_type, amount, payment_method, transaction_id, status")
+        .eq("user_id", currentUser.id);
+
+    if (error) {
+        console.error(error);
+        history.innerHTML =
+            '<tr><td colspan="5">পেমেন্ট ইতিহাস লোড করা যায়নি।</td></tr>';
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        history.innerHTML =
+            '<tr><td colspan="5">এখনো কোনো পেমেন্ট তথ্য নেই।</td></tr>';
+        return;
+    }
+
+    history.innerHTML = data.map(item => `
+        <tr>
+            <td>${safeText(item.payment_type)}</td>
+            <td>৳${safeText(item.amount)}</td>
+            <td>${safeText(item.payment_method)}</td>
+            <td>${safeText(item.transaction_id)}</td>
+            <td>${safeText(item.status)}</td>
+        </tr>
+    `).join("");
+}
+
+async function submitPayment() {
+
+    const type = document.getElementById("paymentType").value;
+    const amount = Number(document.getElementById("amount").value);
+    const method = document.getElementById("paymentMethod").value;
+    const transactionId =
+        document.getElementById("transactionId").value.trim();
+
+    const message = document.getElementById("paymentMessage");
+    const button = document.getElementById("paymentBtn");
+
+    message.textContent = "";
+
+    if (!currentUser) {
+        message.textContent = "আপনাকে আবার লগইন করতে হবে।";
+        return;
+    }
+
+    if (!Number.isFinite(amount) || amount < 10) {
+        message.textContent = "সর্বনিম্ন ১০ টাকা জমা দিন।";
+        return;
+    }
+
+    if (!method) {
+        message.textContent = "পেমেন্ট মাধ্যম নির্বাচন করুন।";
+        return;
+    }
+
+    if (!transactionId) {
+        message.textContent = "Transaction ID লিখুন।";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "জমা হচ্ছে...";
+
+    const { error } = await db
+        .from("payment_requests")
+        .insert({
+            user_id: currentUser.id,
+            payment_type: type,
+            amount: amount,
+            payment_method: method,
+            transaction_id: transactionId,
+            status: "Pending"
+        });
+
+    button.disabled = false;
+    button.textContent = "পেমেন্ট তথ্য জমা দিন";
+
+    if (error) {
+        console.error(error);
+        message.textContent =
+            "জমা দেওয়া যায়নি। ডাটাবেজের অনুমতি বা তথ্য পরীক্ষা করতে হবে।";
+        return;
+    }
+
+    message.textContent =
+        "আপনার পেমেন্ট তথ্য জমা হয়েছে। যাচাইয়ের অপেক্ষায় আছে।";
+
+    document.getElementById("amount").value = "";
+    document.getElementById("paymentMethod").value = "";
+    document.getElementById("transactionId").value = "";
+
+    loadPaymentHistory();
+}
+
+document.getElementById("logoutBtn").addEventListener("click", async function() {
+
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+        alert("Logout করা যায়নি। আবার চেষ্টা করুন।");
+        console.error(error);
+        return;
+    }
+
+    window.location.href = "login.html";
+});
+
+loadDashboard();
+</script>
+
+</body>
+</html>
