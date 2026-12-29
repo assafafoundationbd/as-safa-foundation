@@ -188,7 +188,25 @@ footer {
             প্রশাসন পেমেন্টের স্ট্যাটাস আপডেট করবে।
         </small>
     </div>
+    <div class="card">
+        <h3>অ্যাডমিনকে মেসেজ করুন</h3>
 
+        <p>কোনো প্রশ্ন, অভিযোগ, পরামর্শ অথবা পেমেন্ট সংক্রান্ত তথ্য সরাসরি আমাদের জানান।</p>
+
+        <label>আপনার মেসেজ</label>
+        <textarea id="memberMessage"
+            rows="4"
+            placeholder="আপনার মেসেজ লিখুন..."
+            style="width:100%; padding:12px; margin-top:6px; border:1px solid #ccd8d0; border-radius:6px; font-size:15px;">
+        </textarea>
+
+        <button class="submit" id="sendMessageBtn"
+            onclick="sendMemberMessage()">
+            মেসেজ পাঠান
+        </button>
+
+        <p id="messageStatus"></p>
+    </div>
     <div class="card">
         <h3>আমার পেমেন্ট ইতিহাস</h3>
 
@@ -394,7 +412,48 @@ async function submitPayment() {
 
     loadPaymentHistory();
 }
+async function sendMemberMessage() {
 
+    const input = document.getElementById("memberMessage");
+    const status = document.getElementById("messageStatus");
+    const button = document.getElementById("sendMessageBtn");
+
+    const messageText = input.value.trim();
+
+    if (!currentUser) {
+        status.textContent = "আবার লগইন করুন।";
+        return;
+    }
+
+    if (!messageText) {
+        status.textContent = "আগে মেসেজ লিখুন।";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "পাঠানো হচ্ছে...";
+
+    const { error } = await db
+        .from("messages")
+        .insert({
+            sender_id: currentUser.id,
+            receiver_id: null,
+            message: messageText,
+            is_read: false
+        });
+
+    button.disabled = false;
+    button.textContent = "মেসেজ পাঠান";
+
+    if (error) {
+        console.error(error);
+        status.textContent = "মেসেজ পাঠানো যায়নি।";
+        return;
+    }
+
+    input.value = "";
+    status.textContent = "আপনার মেসেজ পাঠানো হয়েছে।";
+}
 document.getElementById("logoutBtn").addEventListener("click", async function() {
 
     const { error } = await db.auth.signOut();
