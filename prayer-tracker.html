@@ -134,7 +134,6 @@ button:disabled{opacity:.6}
   <p id="message"></p>
 </div>
 
-<!-- মাসিক রিপোর্ট -->
 <div class="card">
   <h2>📊 মাসিক নামাজ ও আমলনামা</h2>
 
@@ -219,6 +218,7 @@ prayers.forEach(prayer=>{
 });
 
 let currentUser = null;
+let currentProfile = null;
 
 function localDate(){
   const now = new Date();
@@ -239,6 +239,22 @@ async function initialize(){
   }
 
   currentUser = data.user;
+
+  // সদস্যের নাম ও মেম্বার আইডি সংগ্রহ
+  const {data:profile,error:profileError} = await db
+    .from("profiles")
+    .select("full_name, member_id")
+    .eq("id",currentUser.id)
+    .maybeSingle();
+
+  if(profileError){
+    showMessage(
+      "সদস্যের তথ্য লোড হয়নি: "+profileError.message,
+      true
+    );
+  }
+
+  currentProfile = profile || {};
 
   const dateInput =
   document.getElementById("reportDate");
@@ -509,9 +525,22 @@ async function downloadMonthlyReport(){
 
       <h3>মাসিক নামাজ ও আমলনামা</h3>
 
-      <p>রিপোর্টের মাস: ${month}</p>
+      <p>রিপোর্টের মাস: ${safeReportText(month)}</p>
 
-      <p>সদস্য: ${safeReportText(currentUser.email)}</p>
+      <p>
+        <strong>সদস্যের নাম:</strong>
+        ${safeReportText(currentProfile?.full_name || "নাম পাওয়া যায়নি")}
+      </p>
+
+      <p>
+        <strong>মেম্বার আইডি:</strong>
+        ${safeReportText(currentProfile?.member_id || "আইডি পাওয়া যায়নি")}
+      </p>
+
+      <p>
+        <strong>ইমেইল:</strong>
+        ${safeReportText(currentUser.email)}
+      </p>
 
       <p>মোট রিপোর্ট করা দিন: ${reports.length}</p>
 
