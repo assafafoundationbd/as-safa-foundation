@@ -36,7 +36,7 @@ header h2 {
 }
 
 .logout {
-    background: #ffffff;
+    background: white;
     color: #064b35;
     border: none;
     padding: 10px 16px;
@@ -84,6 +84,10 @@ input, select {
     font-size: 15px;
 }
 
+textarea {
+    font-family: Arial, sans-serif;
+}
+
 button.submit {
     width: 100%;
     background: #08764f;
@@ -107,6 +111,33 @@ button.submit {
     border-radius: 6px;
     font-size: 16px;
     font-weight: bold;
+    cursor: pointer;
+}
+
+.payment-number-box {
+    display: none;
+    background: #edf7f0;
+    border: 1px solid #b7d9c2;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 8px;
+}
+
+.payment-number {
+    font-size: 21px;
+    font-weight: bold;
+    color: #064b35;
+    letter-spacing: 1px;
+    overflow-wrap: anywhere;
+    margin: 10px 0;
+}
+
+.copy-btn {
+    background: #08764f;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
     cursor: pointer;
 }
 
@@ -154,7 +185,6 @@ footer {
         <h3>সদস্য ড্যাশবোর্ড</h3>
         <p>আসসালামু আলাইকুম। As-Safa Foundation-এ আপনাকে স্বাগতম।</p>
 
-        <!-- শুধু Admin-এর জন্য Control Panel -->
         <button id="adminPanelBtn"
             class="admin-panel-btn"
             onclick="window.location.href='admin.html'">
@@ -183,7 +213,8 @@ footer {
         </select>
 
         <label>টাকার পরিমাণ (৳)</label>
-        <input type="number" id="amount" min="10" placeholder="টাকার পরিমাণ লিখুন">
+        <input type="number" id="amount" min="10"
+            placeholder="টাকার পরিমাণ লিখুন">
 
         <label>পেমেন্ট মাধ্যম</label>
         <select id="paymentMethod">
@@ -194,35 +225,57 @@ footer {
             <option value="Bank Card">ব্যাংক কার্ড</option>
         </select>
 
+        <!-- পেমেন্ট নম্বর -->
+        <div id="paymentNumberBox" class="payment-number-box">
+
+            <b id="paymentNumberTitle"></b>
+
+            <div class="payment-number" id="paymentNumber"></div>
+
+            <button type="button" class="copy-btn"
+                onclick="copyPaymentNumber()">
+                📋 Copy Number
+            </button>
+
+            <p id="copyMessage"></p>
+
+            <small>অ্যাকাউন্টের ধরন: Personal</small>
+
+        </div>
+
         <label>Transaction ID</label>
         <input type="text" id="transactionId"
-               placeholder="Transaction ID লিখুন">
+            placeholder="Transaction ID লিখুন">
 
-        <button class="submit" id="paymentBtn" onclick="submitPayment()">
+        <button class="submit" id="paymentBtn"
+            onclick="submitPayment()">
             পেমেন্ট তথ্য জমা দিন
         </button>
 
         <p id="paymentMessage"></p>
 
         <small>
-            নোট: এই ফর্মটি পেমেন্টের তথ্য জমা দেবে।
-            এটি সরাসরি টাকা গ্রহণ করে না। পেমেন্ট যাচাইয়ের পর
-            প্রশাসন পেমেন্টের স্ট্যাটাস আপডেট করবে।
+            নোট: টাকা পাঠানোর পর Transaction ID লিখে পেমেন্ট তথ্য জমা দিন।
+            প্রশাসন যাচাই করে পেমেন্টের স্ট্যাটাস আপডেট করবে।
         </small>
     </div>
 
     <div class="card">
         <h3>অ্যাডমিনকে মেসেজ করুন</h3>
 
-        <p>কোনো প্রশ্ন, অভিযোগ, পরামর্শ অথবা পেমেন্ট সংক্রান্ত তথ্য সরাসরি আমাদের জানান।</p>
+        <p>
+            কোনো প্রশ্ন, অভিযোগ, পরামর্শ অথবা পেমেন্ট সংক্রান্ত
+            তথ্য সরাসরি আমাদের জানান।
+        </p>
 
         <label>আপনার মেসেজ</label>
 
         <textarea id="memberMessage"
             rows="4"
             placeholder="আপনার মেসেজ লিখুন..."
-            style="width:100%; padding:12px; margin-top:6px; border:1px solid #ccd8d0; border-radius:6px; font-size:15px;">
-        </textarea>
+            style="width:100%; padding:12px; margin-top:6px;
+            border:1px solid #ccd8d0; border-radius:6px;
+            font-size:15px;"></textarea>
 
         <button class="submit" id="sendMessageBtn"
             onclick="sendMemberMessage()">
@@ -277,7 +330,9 @@ footer {
 </footer>
 
 <script>
-const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
+
+const SUPABASE_URL =
+"https://wcdpahvyswhrftvtfxfa.supabase.co";
 
 const SUPABASE_KEY =
 "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
@@ -289,6 +344,22 @@ const db = window.supabase.createClient(
 
 let currentUser = null;
 
+// পেমেন্ট নম্বর
+const paymentNumbers = {
+    "bKash": {
+        title: "বিকাশ (Personal)",
+        number: "01312405348"
+    },
+    "Nagad": {
+        title: "নগদ (Personal)",
+        number: "01710402084"
+    },
+    "Rocket": {
+        title: "রকেট (Personal)",
+        number: "017104020841"
+    }
+};
+
 function safeText(value) {
     return String(value ?? "").replace(/[&<>"']/g, function(char) {
         return {
@@ -299,6 +370,62 @@ function safeText(value) {
             "'": "&#039;"
         }[char];
     });
+}
+
+// পেমেন্ট মাধ্যম অনুযায়ী নম্বর দেখানো
+document.getElementById("paymentMethod")
+.addEventListener("change", function() {
+
+    const method = this.value;
+
+    const box = document.getElementById("paymentNumberBox");
+    const title = document.getElementById("paymentNumberTitle");
+    const number = document.getElementById("paymentNumber");
+    const copyMessage = document.getElementById("copyMessage");
+
+    copyMessage.textContent = "";
+
+    if (paymentNumbers[method]) {
+
+        title.textContent = paymentNumbers[method].title;
+        number.textContent = paymentNumbers[method].number;
+
+        box.style.display = "block";
+
+    } else {
+
+        box.style.display = "none";
+    }
+});
+
+// নম্বর কপি
+async function copyPaymentNumber() {
+
+    const number = document.getElementById("paymentNumber").textContent;
+    const message = document.getElementById("copyMessage");
+
+    try {
+
+        await navigator.clipboard.writeText(number);
+
+        message.textContent = "নম্বর কপি হয়েছে!";
+
+    } catch (error) {
+
+        const temp = document.createElement("textarea");
+        temp.value = number;
+
+        document.body.appendChild(temp);
+        temp.select();
+
+        const copied = document.execCommand("copy");
+
+        temp.remove();
+
+        message.textContent = copied
+            ? "নম্বর কপি হয়েছে!"
+            : "নম্বরটি নিজে কপি করুন: " + number;
+    }
 }
 
 async function loadDashboard() {
@@ -349,7 +476,7 @@ async function loadDashboard() {
     document.getElementById("monthlyFee").textContent =
         profile.monthly_fee ?? 0;
 
-    // শুধু Admin অ্যাকাউন্টে Control Panel বাটন দেখাবে
+    // শুধু Admin-এর জন্য Control Panel
     if (profile.role === "admin") {
         document.getElementById("adminPanelBtn").style.display = "block";
     }
@@ -395,6 +522,7 @@ async function submitPayment() {
     const type = document.getElementById("paymentType").value;
     const amount = Number(document.getElementById("amount").value);
     const method = document.getElementById("paymentMethod").value;
+
     const transactionId =
         document.getElementById("transactionId").value.trim();
 
@@ -454,6 +582,8 @@ async function submitPayment() {
     document.getElementById("paymentMethod").value = "";
     document.getElementById("transactionId").value = "";
 
+    document.getElementById("paymentNumberBox").style.display = "none";
+
     await loadPaymentHistory();
 }
 
@@ -500,7 +630,8 @@ async function sendMemberMessage() {
     status.textContent = "আপনার মেসেজ পাঠানো হয়েছে।";
 }
 
-document.getElementById("logoutBtn").addEventListener("click", async function() {
+document.getElementById("logoutBtn")
+.addEventListener("click", async function() {
 
     const { error } = await db.auth.signOut();
 
@@ -514,6 +645,7 @@ document.getElementById("logoutBtn").addEventListener("click", async function() 
 });
 
 loadDashboard();
+
 </script>
 
 </body>
