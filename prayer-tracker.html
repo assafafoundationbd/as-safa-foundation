@@ -34,7 +34,7 @@ header{
 }
 h2{margin-top:0;color:#075b3b}
 label{display:block;margin:10px 0}
-input[type=date],input[type=text]{
+input[type=date],input[type=month],input[type=text]{
   width:100%;
   padding:12px;
   border:1px solid #ccc;
@@ -69,11 +69,22 @@ button{
   padding:12px 18px;
   cursor:pointer;
   font-size:15px;
+  width:100%;
+  margin-top:10px;
 }
 button:disabled{opacity:.6}
-.back{background:#555;text-decoration:none;color:white;
-padding:11px 15px;border-radius:7px;display:inline-block}
-#message{margin-top:12px;font-weight:bold}
+.back{
+  background:#555;
+  text-decoration:none;
+  color:white;
+  padding:11px 15px;
+  border-radius:7px;
+  display:inline-block;
+}
+#message,#monthlyMessage{
+  margin-top:12px;
+  font-weight:bold;
+}
 </style>
 </head>
 
@@ -117,19 +128,49 @@ padding:11px 15px;border-radius:7px;display:inline-block}
 </div>
 
 <div class="card">
-  <button id="saveBtn" onclick="saveReport()">রিপোর্ট সংরক্ষণ করুন</button>
+  <button id="saveBtn" onclick="saveReport()">
+    রিপোর্ট সংরক্ষণ করুন
+  </button>
   <p id="message"></p>
 </div>
 
-<a href="member-dashboard.html" class="back">← ড্যাশবোর্ডে ফিরে যান</a>
+<!-- মাসিক রিপোর্ট -->
+<div class="card">
+  <h2>📊 মাসিক নামাজ ও আমলনামা</h2>
+
+  <label>মাস নির্বাচন করুন</label>
+  <input type="month" id="reportMonth">
+
+  <button type="button" id="downloadBtn"
+    onclick="downloadMonthlyReport()">
+    মাসিক রিপোর্ট PDF ডাউনলোড
+  </button>
+
+  <button type="button" id="submitMonthlyBtn"
+    onclick="submitMonthlyReport()">
+    মাসিক রিপোর্ট অ্যাডমিনের কাছে জমা দিন
+  </button>
+
+  <p id="monthlyMessage"></p>
+</div>
+
+<a href="member-dashboard.html" class="back">
+  ← ড্যাশবোর্ডে ফিরে যান
+</a>
 
 </div>
 
 <script>
-const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
-const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
+const SUPABASE_URL =
+"https://wcdpahvyswhrftvtfxfa.supabase.co";
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_KEY =
+"sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
+
+const db = supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
 const prayers = [
   {id:"fajr",name:"ফজর"},
@@ -146,7 +187,8 @@ const statuses = [
   {value:"alone",label:"একাকী আদায়"}
 ];
 
-const prayerFields = document.getElementById("prayerFields");
+const prayerFields =
+document.getElementById("prayerFields");
 
 prayers.forEach(prayer=>{
   let html = `
@@ -183,10 +225,12 @@ function localDate(){
   const year = now.getFullYear();
   const month = String(now.getMonth()+1).padStart(2,"0");
   const day = String(now.getDate()).padStart(2,"0");
+
   return `${year}-${month}-${day}`;
 }
 
 async function initialize(){
+
   const {data,error} = await db.auth.getUser();
 
   if(error || !data.user){
@@ -196,19 +240,29 @@ async function initialize(){
 
   currentUser = data.user;
 
-  const dateInput = document.getElementById("reportDate");
+  const dateInput =
+  document.getElementById("reportDate");
+
   dateInput.max = localDate();
   dateInput.value = localDate();
 
   dateInput.addEventListener("change",loadReport);
 
+  const now = new Date();
+
+  document.getElementById("reportMonth").value =
+    `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+
   await loadReport();
 }
 
 async function loadReport(){
+
   if(!currentUser) return;
 
-  const date = document.getElementById("reportDate").value;
+  const date =
+  document.getElementById("reportDate").value;
+
   if(!date) return;
 
   const {data,error} = await db
@@ -224,6 +278,7 @@ async function loadReport(){
   }
 
   prayers.forEach(prayer=>{
+
     document.querySelectorAll(
       `input[name="${prayer.id}_status"]`
     ).forEach(input=>{
@@ -235,6 +290,7 @@ async function loadReport(){
     document.getElementById(
       `${prayer.id}_remark`
     ).value = data?.[`${prayer.id}_remark`] || "";
+
   });
 
   document.getElementById("quran").checked =
@@ -248,9 +304,11 @@ async function loadReport(){
 }
 
 async function saveReport(){
+
   if(!currentUser) return;
 
-  const date = document.getElementById("reportDate").value;
+  const date =
+  document.getElementById("reportDate").value;
 
   if(!date){
     showMessage("রিপোর্টের তারিখ নির্বাচন করুন।",true);
@@ -262,7 +320,9 @@ async function saveReport(){
     return;
   }
 
-  const saveBtn = document.getElementById("saveBtn");
+  const saveBtn =
+  document.getElementById("saveBtn");
+
   saveBtn.disabled = true;
   saveBtn.textContent = "সংরক্ষণ হচ্ছে...";
 
@@ -309,19 +369,277 @@ async function saveReport(){
 }
 
 function getStatus(prayer){
+
   const selected = document.querySelector(
     `input[name="${prayer}_status"]:checked`
   );
+
   return selected ? selected.value : null;
 }
 
 function showMessage(message,error=false){
+
   const box = document.getElementById("message");
+
   box.textContent = message;
   box.style.color = error ? "#c62828" : "#087344";
 }
 
+// মাসিক রিপোর্ট সংগ্রহ
+
+async function getMonthlyReports(){
+
+  const month =
+  document.getElementById("reportMonth").value;
+
+  if(!month){
+    throw new Error("প্রথমে মাস নির্বাচন করুন।");
+  }
+
+  const [year,monthNumber] =
+  month.split("-").map(Number);
+
+  const lastDay =
+  new Date(year,monthNumber,0).getDate();
+
+  const startDate = month + "-01";
+
+  const endDate =
+  `${month}-${String(lastDay).padStart(2,"0")}`;
+
+  const {data,error} = await db
+    .from("prayer_daily_reports")
+    .select("*")
+    .eq("user_id",currentUser.id)
+    .gte("report_date",startDate)
+    .lte("report_date",endDate)
+    .order("report_date",{ascending:true});
+
+  if(error) throw error;
+
+  return data || [];
+}
+
+// PDF রিপোর্ট
+
+async function downloadMonthlyReport(){
+
+  const message =
+  document.getElementById("monthlyMessage");
+
+  const button =
+  document.getElementById("downloadBtn");
+
+  button.disabled = true;
+
+  try{
+
+    const reports = await getMonthlyReports();
+
+    if(reports.length === 0){
+      throw new Error("এই মাসে কোনো রিপোর্ট পাওয়া যায়নি।");
+    }
+
+    const month =
+    document.getElementById("reportMonth").value;
+
+    const rows = reports.map(report=>`
+
+      <tr>
+        <td>${safeReportText(report.report_date)}</td>
+        <td>${safeReportText(report.fajr_status)}</td>
+        <td>${safeReportText(report.zuhr_status)}</td>
+        <td>${safeReportText(report.asr_status)}</td>
+        <td>${safeReportText(report.maghrib_status)}</td>
+        <td>${safeReportText(report.isha_status)}</td>
+        <td>${report.quran_recitation ? "হ্যাঁ" : "না"}</td>
+        <td>${report.nafl_prayer ? "হ্যাঁ" : "না"}</td>
+        <td>${report.tasbih ? "হ্যাঁ" : "না"}</td>
+      </tr>
+
+    `).join("");
+
+    const printWindow = window.open("","_blank");
+
+    if(!printWindow){
+      throw new Error("ব্রাউজারে Pop-up অনুমতি দিন।");
+    }
+
+    printWindow.document.write(`
+
+      <!DOCTYPE html>
+      <html lang="bn">
+      <head>
+      <meta charset="UTF-8">
+
+      <title>Monthly Prayer Report</title>
+
+      <style>
+        body{
+          font-family:Arial,sans-serif;
+          padding:20px;
+        }
+
+        h2,h3,p{
+          text-align:center;
+        }
+
+        table{
+          width:100%;
+          border-collapse:collapse;
+        }
+
+        th,td{
+          border:1px solid #777;
+          padding:7px;
+          text-align:center;
+          font-size:12px;
+        }
+
+        th{
+          background:#e5eee8;
+        }
+      </style>
+
+      </head>
+
+      <body>
+
+      <h2>As-Safa Foundation</h2>
+
+      <h3>মাসিক নামাজ ও আমলনামা</h3>
+
+      <p>রিপোর্টের মাস: ${month}</p>
+
+      <p>সদস্য: ${safeReportText(currentUser.email)}</p>
+
+      <p>মোট রিপোর্ট করা দিন: ${reports.length}</p>
+
+      <table>
+
+      <thead>
+      <tr>
+        <th>তারিখ</th>
+        <th>ফজর</th>
+        <th>যোহর</th>
+        <th>আসর</th>
+        <th>মাগরিব</th>
+        <th>এশা</th>
+        <th>কুরআন</th>
+        <th>নফল</th>
+        <th>তাসবিহ</th>
+      </tr>
+      </thead>
+
+      <tbody>
+      ${rows}
+      </tbody>
+
+      </table>
+
+      <br>
+
+      <button onclick="window.print()">
+        PDF হিসেবে সংরক্ষণ করুন
+      </button>
+
+      </body>
+      </html>
+
+    `);
+
+    printWindow.document.close();
+
+    message.textContent =
+    "রিপোর্ট তৈরি হয়েছে। Print থেকে Save as PDF নির্বাচন করুন।";
+
+  }catch(error){
+
+    message.textContent = error.message;
+
+  }finally{
+
+    button.disabled = false;
+
+  }
+}
+
+// অ্যাডমিনের কাছে মাসিক রিপোর্ট জমা
+
+async function submitMonthlyReport(){
+
+  const message =
+  document.getElementById("monthlyMessage");
+
+  const button =
+  document.getElementById("submitMonthlyBtn");
+
+  button.disabled = true;
+
+  try{
+
+    const month =
+    document.getElementById("reportMonth").value;
+
+    if(!month){
+      throw new Error("প্রথমে মাস নির্বাচন করুন।");
+    }
+
+    const reports = await getMonthlyReports();
+
+    if(reports.length === 0){
+      throw new Error("জমা দেওয়ার মতো কোনো রিপোর্ট নেই।");
+    }
+
+    const {error} = await db
+      .from("prayer_monthly_submissions")
+      .upsert({
+
+        user_id:currentUser.id,
+
+        report_month:month + "-01",
+
+        status:"pending",
+
+        submitted_at:new Date().toISOString()
+
+      },{
+        onConflict:"user_id,report_month"
+      });
+
+    if(error) throw error;
+
+    message.textContent =
+    "আলহামদুলিল্লাহ! মাসিক রিপোর্ট জমা হয়েছে।";
+
+  }catch(error){
+
+    message.textContent =
+    "সমস্যা: "+error.message;
+
+  }finally{
+
+    button.disabled = false;
+
+  }
+}
+
+function safeReportText(value){
+
+  return String(value ?? "-").replace(/[&<>"']/g,char=>({
+
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+
+  })[char]);
+
+}
+
 initialize();
+
 </script>
 
 </body>
