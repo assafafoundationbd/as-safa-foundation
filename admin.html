@@ -18,11 +18,13 @@ h2{color:#075b36;text-align:center}
 .balance{color:#075b36}
 button{background:#075b36;color:white;border:0;padding:10px 15px;border-radius:5px;margin:5px;cursor:pointer}
 .reject{background:#b42318}
-input,select{width:100%;padding:10px;box-sizing:border-box;margin-top:7px;border:1px solid #ccc;border-radius:5px}
+input,select,textarea{width:100%;padding:10px;box-sizing:border-box;margin-top:7px;border:1px solid #ccc;border-radius:5px}
+textarea{font-family:Arial,sans-serif;resize:vertical}
 table{width:100%;border-collapse:collapse;min-width:600px}
 th,td{border:1px solid #ddd;padding:10px;text-align:left}
 th{background:#075b36;color:white}
 tr:nth-child(even){background:#f1f5f2}
+hr{border:0;border-top:1px solid #ddd;margin:20px 0}
 @media(max-width:400px){
 .summary h3{font-size:12px}
 .summary p{font-size:15px}
@@ -143,20 +145,20 @@ tr:nth-child(even){background:#f1f5f2}
 
 <label>সদস্যের নাম অথবা Member ID দিয়ে খুঁজুন</label>
 <input
-  type="text"
-  id="prayerMemberSearch"
-  placeholder="নাম অথবা Member ID লিখুন"
+type="text"
+id="prayerMemberSearch"
+placeholder="নাম অথবা Member ID লিখুন"
 >
 
 <label>রিপোর্টের মাস নির্বাচন করুন</label>
 <input type="month" id="prayerReportMonth">
 
 <button onclick="loadPrayerSubmissions()">
-  রিপোর্ট খুঁজুন
+রিপোর্ট খুঁজুন
 </button>
 
 <div id="prayerSubmissionList" style="margin-top:15px">
-  রিপোর্ট লোড করার জন্য মাস নির্বাচন করুন।
+রিপোর্ট লোড করার জন্য মাস নির্বাচন করুন।
 </div>
 
 <hr>
@@ -164,7 +166,7 @@ tr:nth-child(even){background:#f1f5f2}
 <h3>দৈনিক রিপোর্টের বিস্তারিত</h3>
 
 <div id="prayerReportDetails">
-  কোনো রিপোর্ট নির্বাচন করা হয়নি।
+কোনো রিপোর্ট নির্বাচন করা হয়নি।
 </div>
 
 </div>
@@ -172,6 +174,7 @@ tr:nth-child(even){background:#f1f5f2}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
+
 const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
 
@@ -182,7 +185,7 @@ return "৳" + Number(value || 0).toLocaleString("en-US");
 }
 
 function escapeHTML(value){
-return String(value).replace(/[&<>"']/g,ch=>({
+return String(value ?? "").replace(/[&<>"']/g,ch=>({
 "&":"&amp;",
 "<":"&lt;",
 ">":"&gt;",
@@ -193,6 +196,7 @@ return String(value).replace(/[&<>"']/g,ch=>({
 
 // Admin যাচাই
 async function checkAdmin(){
+
 const {data:{user},error:authError}=await db.auth.getUser();
 
 if(authError || !user){
@@ -212,6 +216,7 @@ return null;
 }
 
 document.getElementById("adminEmail").innerText=user.email || "Admin";
+
 return user;
 }
 
@@ -484,16 +489,12 @@ h2{color:#075b36;text-align:center;margin-bottom:5px}
 @media print{body{padding:15px}}
 </style>
 </head>
-
 <body>
-
 <div class="logo">
 <img id="foundationLogo" src="${logoUrl}" alt="Foundation Logo">
 </div>
-
 <h2>As-Safa Foundation</h2>
 <p class="slogan">বিশুদ্ধ নিয়ত, মানবতার সেবা</p>
-
 <div class="report">
 <h3 style="text-align:center">মাসিক আর্থিক প্রতিবেদন</h3>
 <p class="line">প্রতিবেদনের মাস: <strong>${escapeHTML(r.month)}</strong></p>
@@ -501,9 +502,7 @@ h2{color:#075b36;text-align:center;margin-bottom:5px}
 <p class="line">মোট ব্যয়: <strong>${taka(r.expense)}</strong></p>
 <p class="line">মাস শেষে উদ্বৃত্ত: <strong>${taka(r.balance)}</strong></p>
 </div>
-
 <p class="foot">প্রতিবেদনটি As-Safa Foundation-এর হিসাবের ভিত্তিতে প্রস্তুত।</p>
-
 </body>
 </html>`);
 
@@ -629,6 +628,577 @@ box.innerHTML=data.map(member=>`
 <td>${taka(member.monthly_fee)}</td>
 </tr>
 `).join("");
+}
+
+// ==================================
+// নামাজ ও আমলনামা রিপোর্ট ব্যবস্থাপনা
+// ==================================
+
+let selectedPrayerMember = null;
+let selectedPrayerMonth = null;
+
+// নামাজের অবস্থার বাংলা নাম
+function prayerStatusBangla(status){
+
+const labels = {
+qaza:"কাজা",
+qaza_ada:"কাজা আদায়",
+jamaat:"জামাতে আদায়",
+alone:"একাকী আদায়"
+};
+
+return labels[status] || "নির্বাচিত নয়";
+}
+
+// মাসিক রিপোর্ট খোঁজা
+async function loadPrayerSubmissions(){
+
+const month = document.getElementById("prayerReportMonth").value;
+const search = document.getElementById("prayerMemberSearch").value.trim().toLowerCase();
+
+const box = document.getElementById("prayerSubmissionList");
+
+if(!month){
+alert("প্রথমে রিপোর্টের মাস নির্বাচন করুন।");
+return;
+}
+
+box.innerHTML = "রিপোর্ট লোড হচ্ছে...";
+
+const reportMonth = month + "-01";
+
+const {data:submissions,error} = await db
+.from("prayer_monthly_submissions")
+.select("*")
+.eq("report_month",reportMonth)
+.order("submitted_at",{ascending:false});
+
+if(error){
+box.innerText = "রিপোর্ট পাওয়া যায়নি: " + error.message;
+return;
+}
+
+if(!submissions || submissions.length===0){
+box.innerText = "এই মাসে কোনো সদস্য মাসিক রিপোর্ট জমা দেয়নি।";
+document.getElementById("prayerReportDetails").innerHTML = "কোনো রিপোর্ট নির্বাচন করা হয়নি।";
+return;
+}
+
+const userIds = [...new Set(submissions.map(s=>s.user_id))];
+
+const {data:members,error:memberError} = await db
+.from("profiles")
+.select("id,full_name,member_id,email,phone")
+.in("id",userIds);
+
+if(memberError){
+box.innerText = "সদস্যের তথ্য পাওয়া যায়নি: " + memberError.message;
+return;
+}
+
+const filtered = submissions.filter(s=>{
+
+const member = members.find(m=>m.id===s.user_id);
+
+const name = (member?.full_name || "").toLowerCase();
+const memberId = (member?.member_id || "").toLowerCase();
+
+return name.includes(search) || memberId.includes(search);
+
+});
+
+if(filtered.length===0){
+box.innerText = "আপনার অনুসন্ধানের সঙ্গে কোনো সদস্য মেলেনি।";
+return;
+}
+
+box.innerHTML = filtered.map(s=>{
+
+const member = members.find(m=>m.id===s.user_id);
+
+return `
+<div class="card">
+
+<h3>${escapeHTML(member?.full_name || "নাম পাওয়া যায়নি")}</h3>
+
+<p>Member ID: ${escapeHTML(member?.member_id || "নেই")}</p>
+
+<p>মাস: ${escapeHTML(month)}</p>
+
+<p>জমাদানের তারিখ:
+${s.submitted_at ? new Date(s.submitted_at).toLocaleString("bn-BD") : "নেই"}
+</p>
+
+<label>রিপোর্টের অবস্থা</label>
+
+<select id="prayerStatus_${s.id}">
+<option value="pending" ${s.status==="pending"?"selected":""}>Pending</option>
+<option value="accepted" ${s.status==="accepted"?"selected":""}>Accepted</option>
+<option value="reviewed" ${s.status==="reviewed"?"selected":""}>Reviewed</option>
+</select>
+
+<button onclick="updatePrayerSubmission('${s.id}')">
+অবস্থা পরিবর্তন করুন
+</button>
+
+<button onclick="viewPrayerMemberReports('${s.user_id}','${month}')">
+দৈনিক রিপোর্ট দেখুন
+</button>
+
+<button onclick="downloadPrayerMemberPDF('${s.user_id}','${month}')">
+PDF / প্রিন্ট
+</button>
+
+<button class="reject" onclick="deletePrayerSubmission('${s.id}')">
+মাসিক জমা মুছুন
+</button>
+
+</div>
+`;
+
+}).join("");
+
+}
+
+// মাসিক রিপোর্টের অবস্থা পরিবর্তন
+async function updatePrayerSubmission(id){
+
+const status = document.getElementById("prayerStatus_"+id).value;
+
+const {error} = await db
+.from("prayer_monthly_submissions")
+.update({status})
+.eq("id",id);
+
+if(error){
+alert("অবস্থা পরিবর্তন হয়নি: " + error.message);
+return;
+}
+
+alert("রিপোর্টের অবস্থা পরিবর্তন হয়েছে।");
+
+await loadPrayerSubmissions();
+
+}
+
+// মাসিক জমা ডিলিট
+async function deletePrayerSubmission(id){
+
+if(!confirm("আপনি কি এই মাসিক জমাটি মুছে ফেলতে চান?"))return;
+
+const {error} = await db
+.from("prayer_monthly_submissions")
+.delete()
+.eq("id",id);
+
+if(error){
+alert("মুছে ফেলা যায়নি: " + error.message);
+return;
+}
+
+alert("মাসিক জমা মুছে ফেলা হয়েছে।");
+
+document.getElementById("prayerReportDetails").innerHTML =
+"কোনো রিপোর্ট নির্বাচন করা হয়নি।";
+
+await loadPrayerSubmissions();
+
+}
+
+// সদস্যের দৈনিক রিপোর্ট দেখা
+async function viewPrayerMemberReports(userId,month){
+
+selectedPrayerMember = userId;
+selectedPrayerMonth = month;
+
+const box = document.getElementById("prayerReportDetails");
+
+box.innerHTML = "দৈনিক রিপোর্ট লোড হচ্ছে...";
+
+const startDate = month + "-01";
+
+const [year,mon] = month.split("-").map(Number);
+
+const endDate = new Date(Date.UTC(year,mon,1))
+.toISOString().slice(0,10);
+
+const {data:reports,error} = await db
+.from("prayer_daily_reports")
+.select("*")
+.eq("user_id",userId)
+.gte("report_date",startDate)
+.lt("report_date",endDate)
+.order("report_date",{ascending:true});
+
+if(error){
+box.innerText = "দৈনিক রিপোর্ট পাওয়া যায়নি: " + error.message;
+return;
+}
+
+if(!reports || reports.length===0){
+box.innerText = "এই মাসে কোনো দৈনিক রিপোর্ট পাওয়া যায়নি।";
+return;
+}
+
+const prayerFields = [
+["fajr","ফজর"],
+["zuhr","যোহর"],
+["asr","আসর"],
+["maghrib","মাগরিব"],
+["isha","ইশা"]
+];
+
+box.innerHTML = reports.map(r=>`
+
+<div class="card">
+
+<h3>তারিখ: ${escapeHTML(r.report_date)}</h3>
+
+<div style="overflow-x:auto">
+
+<table style="min-width:650px">
+
+<thead>
+<tr>
+<th>নামাজ</th>
+<th>অবস্থা</th>
+<th>মন্তব্য</th>
+</tr>
+</thead>
+
+<tbody>
+
+${prayerFields.map(([key,label])=>`
+
+<tr>
+
+<td>${label}</td>
+
+<td>
+
+<select id="${key}_status_${r.id}">
+
+<option value="" ${!r[key+"_status"]?"selected":""}>নির্বাচন করুন</option>
+
+<option value="qaza" ${r[key+"_status"]==="qaza"?"selected":""}>কাজা</option>
+
+<option value="qaza_ada" ${r[key+"_status"]==="qaza_ada"?"selected":""}>কাজা আদায়</option>
+
+<option value="jamaat" ${r[key+"_status"]==="jamaat"?"selected":""}>জামাতে আদায়</option>
+
+<option value="alone" ${r[key+"_status"]==="alone"?"selected":""}>একাকী আদায়</option>
+
+</select>
+
+</td>
+
+<td>
+<textarea
+id="${key}_remark_${r.id}"
+style="width:100%;min-height:55px"
+>${escapeHTML(r[key+"_remark"] || "")}</textarea>
+</td>
+
+</tr>
+
+`).join("")}
+
+</tbody>
+</table>
+
+</div>
+
+<h4>অতিরিক্ত আমল</h4>
+
+<label>
+<input type="checkbox" id="quran_${r.id}" ${r.quran_recitation?"checked":""} style="width:auto">
+কুরআন তিলাওয়াত
+</label>
+
+<br>
+
+<label>
+<input type="checkbox" id="nafl_${r.id}" ${r.nafl_prayer?"checked":""} style="width:auto">
+নফল নামাজ
+</label>
+
+<br>
+
+<label>
+<input type="checkbox" id="tasbih_${r.id}" ${r.tasbih?"checked":""} style="width:auto">
+তাসবিহ
+</label>
+
+<br>
+
+<button onclick="saveAdminPrayerReport(${r.id})">
+পরিবর্তন সংরক্ষণ করুন
+</button>
+
+<button class="reject" onclick="deleteAdminPrayerReport(${r.id})">
+দৈনিক রিপোর্ট মুছুন
+</button>
+
+</div>
+
+`).join("");
+
+}
+
+// Admin কর্তৃক দৈনিক রিপোর্ট সম্পাদনা
+async function saveAdminPrayerReport(id){
+
+const prayerFields = ["fajr","zuhr","asr","maghrib","isha"];
+
+const updateData = {};
+
+for(const key of prayerFields){
+
+updateData[key+"_status"] =
+document.getElementById(key+"_status_"+id).value || null;
+
+updateData[key+"_remark"] =
+document.getElementById(key+"_remark_"+id).value.trim();
+
+}
+
+updateData.quran_recitation =
+document.getElementById("quran_"+id).checked;
+
+updateData.nafl_prayer =
+document.getElementById("nafl_"+id).checked;
+
+updateData.tasbih =
+document.getElementById("tasbih_"+id).checked;
+
+updateData.updated_at = new Date().toISOString();
+
+const {error} = await db
+.from("prayer_daily_reports")
+.update(updateData)
+.eq("id",id);
+
+if(error){
+alert("রিপোর্ট আপডেট হয়নি: " + error.message);
+return;
+}
+
+alert("দৈনিক রিপোর্ট সফলভাবে আপডেট হয়েছে।");
+
+await viewPrayerMemberReports(selectedPrayerMember,selectedPrayerMonth);
+
+}
+
+// Admin কর্তৃক দৈনিক রিপোর্ট ডিলিট
+async function deleteAdminPrayerReport(id){
+
+if(!confirm("আপনি কি এই দৈনিক রিপোর্টটি স্থায়ীভাবে মুছে ফেলতে চান?"))return;
+
+const {error} = await db
+.from("prayer_daily_reports")
+.delete()
+.eq("id",id);
+
+if(error){
+alert("রিপোর্ট মুছে ফেলা যায়নি: " + error.message);
+return;
+}
+
+alert("দৈনিক রিপোর্ট মুছে ফেলা হয়েছে।");
+
+await viewPrayerMemberReports(selectedPrayerMember,selectedPrayerMonth);
+
+}
+
+// সদস্যের মাসিক রিপোর্ট PDF / Print
+async function downloadPrayerMemberPDF(userId,month){
+
+const startDate = month + "-01";
+
+const [year,mon] = month.split("-").map(Number);
+
+const endDate = new Date(Date.UTC(year,mon,1))
+.toISOString().slice(0,10);
+
+const {data:reports,error} = await db
+.from("prayer_daily_reports")
+.select("*")
+.eq("user_id",userId)
+.gte("report_date",startDate)
+.lt("report_date",endDate)
+.order("report_date",{ascending:true});
+
+if(error){
+alert("রিপোর্ট পাওয়া যায়নি: " + error.message);
+return;
+}
+
+if(!reports || reports.length===0){
+alert("এই মাসে কোনো দৈনিক রিপোর্ট নেই।");
+return;
+}
+
+const {data:member,error:memberError} = await db
+.from("profiles")
+.select("full_name,member_id,email")
+.eq("id",userId)
+.maybeSingle();
+
+if(memberError){
+alert("সদস্যের তথ্য পাওয়া যায়নি: " + memberError.message);
+return;
+}
+
+const printWindow = window.open("","_blank");
+
+if(!printWindow){
+alert("পপ-আপ ব্লক হয়েছে। ব্রাউজারে Pop-ups অনুমতি দিন।");
+return;
+}
+
+const prayerFields = [
+["fajr","ফজর"],
+["zuhr","যোহর"],
+["asr","আসর"],
+["maghrib","মাগরিব"],
+["isha","ইশা"]
+];
+
+const rows = reports.map(r=>`
+
+<tr>
+<td>${escapeHTML(r.report_date)}</td>
+
+${prayerFields.map(([key])=>`
+<td>${prayerStatusBangla(r[key+"_status"])}</td>
+`).join("")}
+
+<td>${r.quran_recitation?"হ্যাঁ":"না"}</td>
+<td>${r.nafl_prayer?"হ্যাঁ":"না"}</td>
+<td>${r.tasbih?"হ্যাঁ":"না"}</td>
+
+</tr>
+
+`).join("");
+
+printWindow.document.open();
+
+printWindow.document.write(`
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+
+<title>Prayer Report - ${escapeHTML(month)}</title>
+
+<style>
+
+body{
+font-family:Arial,sans-serif;
+padding:20px;
+color:#222;
+}
+
+h2{
+text-align:center;
+color:#075b36;
+}
+
+p{text-align:center}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:25px;
+font-size:12px;
+}
+
+th,td{
+border:1px solid #999;
+padding:8px;
+text-align:center;
+}
+
+th{
+background:#075b36;
+color:white;
+}
+
+.footer{
+text-align:center;
+margin-top:35px;
+font-size:13px;
+}
+
+@media print{
+body{padding:5px}
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>As-Safa Foundation</h2>
+
+<p>বিশুদ্ধ নিয়ত, মানবতার সেবা</p>
+
+<hr>
+
+<h3>নামাজ ও আমলনামা মাসিক প্রতিবেদন</h3>
+
+<p>সদস্যের নাম: ${escapeHTML(member?.full_name || "নেই")}</p>
+
+<p>Member ID: ${escapeHTML(member?.member_id || "নেই")}</p>
+
+<p>Email: ${escapeHTML(member?.email || "নেই")}</p>
+
+<p>প্রতিবেদনের মাস: ${escapeHTML(month)}</p>
+
+<p>মোট রিপোর্টের দিন: ${reports.length}</p>
+
+<table>
+
+<thead>
+
+<tr>
+<th>তারিখ</th>
+<th>ফজর</th>
+<th>যোহর</th>
+<th>আসর</th>
+<th>মাগরিব</th>
+<th>ইশা</th>
+<th>কুরআন</th>
+<th>নফল</th>
+<th>তাসবিহ</th>
+</tr>
+
+</thead>
+
+<tbody>
+${rows}
+</tbody>
+
+</table>
+
+<div class="footer">
+As-Safa Foundation<br>
+বিশুদ্ধ নিয়ত, মানবতার সেবা
+</div>
+
+</body>
+</html>
+
+`);
+
+printWindow.document.close();
+
+printWindow.focus();
+
+printWindow.print();
+
 }
 
 // Admin Logout
