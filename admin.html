@@ -144,18 +144,12 @@ hr{border:0;border-top:1px solid #ddd;margin:20px 0}
 <h2>🕌 নামাজ ও আমলনামা রিপোর্ট ব্যবস্থাপনা</h2>
 
 <label>সদস্যের নাম অথবা Member ID দিয়ে খুঁজুন</label>
-<input
-type="text"
-id="prayerMemberSearch"
-placeholder="নাম অথবা Member ID লিখুন"
->
+<input type="text" id="prayerMemberSearch" placeholder="নাম অথবা Member ID লিখুন">
 
 <label>রিপোর্টের মাস নির্বাচন করুন</label>
 <input type="month" id="prayerReportMonth">
 
-<button onclick="loadPrayerSubmissions()">
-রিপোর্ট খুঁজুন
-</button>
+<button onclick="loadPrayerSubmissions()">রিপোর্ট খুঁজুন</button>
 
 <div id="prayerSubmissionList" style="margin-top:15px">
 রিপোর্ট লোড করার জন্য মাস নির্বাচন করুন।
@@ -523,7 +517,11 @@ logo.onerror=printWhenReady;
 }
 }
 
-// সদস্যদের পেমেন্ট দেখানো
+
+// ==================================
+// সদস্যদের পেমেন্ট যাচাই
+// ==================================
+
 async function loadPayments(){
 
 const box=document.getElementById("payments");
@@ -556,32 +554,79 @@ return;
 box.innerHTML=payments.map(p=>{
 
 const member=(members||[]).find(m=>m.id===p.user_id);
+const status=String(p.status||"").trim().toLowerCase();
+
+let buttons="";
+
+if(status==="pending"){
+
+buttons=`
+<button onclick="updateStatus('${p.id}','approved')">
+✅ Accept
+</button>
+
+<button class="reject" onclick="updateStatus('${p.id}','rejected')">
+❌ Reject
+</button>
+`;
+
+}else if(status==="rejected"){
+
+buttons=`
+<button class="reject" onclick="deletePayment('${p.id}')">
+🗑️ Delete Payment
+</button>
+`;
+
+}else if(status==="approved"){
+
+buttons=`
+<p style="color:green;font-weight:bold">
+✅ Payment Approved
+</p>
+`;
+
+}
 
 return `
 <div class="card">
+
 <p>সদস্যের নাম: ${escapeHTML(member?.full_name||"নাম পাওয়া যায়নি")}</p>
+
 <p>Member ID: ${escapeHTML(member?.member_id||"পাওয়া যায়নি")}</p>
+
 <p>ধরন: ${escapeHTML(p.payment_type)}</p>
+
 <p>পরিমাণ: ${taka(p.amount)}</p>
+
 <p>মাধ্যম: ${escapeHTML(p.payment_method)}</p>
+
 <p>Transaction ID: ${escapeHTML(p.transaction_id)}</p>
+
 <p>অবস্থা: ${escapeHTML(p.status)}</p>
 
-${p.status==="pending"?`
-<button onclick="updateStatus('${p.id}','approved')">Approve</button>
-<button class="reject" onclick="updateStatus('${p.id}','rejected')">Reject</button>
-`:""}
+${buttons}
 
 </div>
 `;
+
 }).join("");
+
 }
 
-// পেমেন্ট Approve অথবা Reject
+
+// পেমেন্ট Accept অথবা Reject
 async function updateStatus(id,status){
 
+const action=status==="approved"?"Accept":"Reject";
+
+if(!confirm("আপনি কি এই পেমেন্টটি "+action+" করতে চান?")){
+return;
+}
+
 const {error}=await db.from("payment_requests")
-.update({status}).eq("id",id);
+.update({status:status})
+.eq("id",id);
 
 if(error){
 alert("আপডেট হয়নি: "+error.message);
@@ -594,9 +639,37 @@ latestMonthlyReport=null;
 
 await loadFinancialSummary();
 await loadPayments();
+
 }
 
-// সকল সদস্যের তালিকা
+
+// Rejected Payment Delete
+async function deletePayment(id){
+
+if(!confirm("আপনি কি এই Rejected Payment স্থায়ীভাবে মুছে ফেলতে চান?")){
+return;
+}
+
+const {error}=await db.from("payment_requests")
+.delete()
+.eq("id",id);
+
+if(error){
+alert("পেমেন্ট মুছে ফেলা যায়নি: "+error.message);
+return;
+}
+
+alert("Rejected Payment সফলভাবে মুছে ফেলা হয়েছে।");
+
+await loadPayments();
+
+}
+
+
+// ==================================
+// সদস্য ব্যবস্থাপনা
+// ==================================
+
 async function loadMembers(){
 
 const box=document.getElementById("membersList");
@@ -630,6 +703,7 @@ box.innerHTML=data.map(member=>`
 `).join("");
 }
 
+
 // ==================================
 // নামাজ ও আমলনামা রিপোর্ট ব্যবস্থাপনা
 // ==================================
@@ -637,7 +711,6 @@ box.innerHTML=data.map(member=>`
 let selectedPrayerMember = null;
 let selectedPrayerMonth = null;
 
-// নামাজের অবস্থার বাংলা নাম
 function prayerStatusBangla(status){
 
 const labels = {
@@ -649,6 +722,7 @@ alone:"একাকী আদায়"
 
 return labels[status] || "নির্বাচিত নয়";
 }
+
 
 // মাসিক রিপোর্ট খোঁজা
 async function loadPrayerSubmissions(){
@@ -760,6 +834,7 @@ PDF / প্রিন্ট
 
 }
 
+
 // মাসিক রিপোর্টের অবস্থা পরিবর্তন
 async function updatePrayerSubmission(id){
 
@@ -780,6 +855,7 @@ alert("রিপোর্টের অবস্থা পরিবর্তন �
 await loadPrayerSubmissions();
 
 }
+
 
 // মাসিক জমা ডিলিট
 async function deletePrayerSubmission(id){
@@ -804,6 +880,7 @@ document.getElementById("prayerReportDetails").innerHTML =
 await loadPrayerSubmissions();
 
 }
+
 
 // সদস্যের দৈনিক রিপোর্ট দেখা
 async function viewPrayerMemberReports(userId,month){
@@ -893,10 +970,7 @@ ${prayerFields.map(([key,label])=>`
 </td>
 
 <td>
-<textarea
-id="${key}_remark_${r.id}"
-style="width:100%;min-height:55px"
->${escapeHTML(r[key+"_remark"] || "")}</textarea>
+<textarea id="${key}_remark_${r.id}" style="width:100%;min-height:55px">${escapeHTML(r[key+"_remark"] || "")}</textarea>
 </td>
 
 </tr>
@@ -945,6 +1019,7 @@ style="width:100%;min-height:55px"
 
 }
 
+
 // Admin কর্তৃক দৈনিক রিপোর্ট সম্পাদনা
 async function saveAdminPrayerReport(id){
 
@@ -989,6 +1064,7 @@ await viewPrayerMemberReports(selectedPrayerMember,selectedPrayerMonth);
 
 }
 
+
 // Admin কর্তৃক দৈনিক রিপোর্ট ডিলিট
 async function deleteAdminPrayerReport(id){
 
@@ -1009,6 +1085,7 @@ alert("দৈনিক রিপোর্ট মুছে ফেলা হয়ে
 await viewPrayerMemberReports(selectedPrayerMember,selectedPrayerMonth);
 
 }
+
 
 // সদস্যের মাসিক রিপোর্ট PDF / Print
 async function downloadPrayerMemberPDF(userId,month){
@@ -1201,11 +1278,13 @@ printWindow.print();
 
 }
 
+
 // Admin Logout
 async function logout(){
 await db.auth.signOut();
 window.location.href="login.html";
 }
+
 
 // Dashboard চালু
 async function startDashboard(){
