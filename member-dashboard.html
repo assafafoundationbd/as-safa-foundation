@@ -96,6 +96,20 @@ button.submit {
     cursor: pointer;
 }
 
+.admin-panel-btn {
+    display: none;
+    width: 100%;
+    background: #064b35;
+    color: white;
+    border: none;
+    padding: 14px;
+    margin-top: 15px;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
 button:disabled {
     opacity: .6;
     cursor: not-allowed;
@@ -139,6 +153,13 @@ footer {
     <div class="card">
         <h3>সদস্য ড্যাশবোর্ড</h3>
         <p>আসসালামু আলাইকুম। As-Safa Foundation-এ আপনাকে স্বাগতম।</p>
+
+        <!-- শুধু Admin-এর জন্য Control Panel -->
+        <button id="adminPanelBtn"
+            class="admin-panel-btn"
+            onclick="window.location.href='admin.html'">
+            ⚙️ Admin Control Panel
+        </button>
     </div>
 
     <div class="card info">
@@ -182,18 +203,21 @@ footer {
         </button>
 
         <p id="paymentMessage"></p>
+
         <small>
             নোট: এই ফর্মটি পেমেন্টের তথ্য জমা দেবে।
             এটি সরাসরি টাকা গ্রহণ করে না। পেমেন্ট যাচাইয়ের পর
             প্রশাসন পেমেন্টের স্ট্যাটাস আপডেট করবে।
         </small>
     </div>
+
     <div class="card">
         <h3>অ্যাডমিনকে মেসেজ করুন</h3>
 
         <p>কোনো প্রশ্ন, অভিযোগ, পরামর্শ অথবা পেমেন্ট সংক্রান্ত তথ্য সরাসরি আমাদের জানান।</p>
 
         <label>আপনার মেসেজ</label>
+
         <textarea id="memberMessage"
             rows="4"
             placeholder="আপনার মেসেজ লিখুন..."
@@ -207,19 +231,21 @@ footer {
 
         <p id="messageStatus"></p>
     </div>
+
     <div class="card">
-    <h3>🕌 নামাজ ও আমলনামা</h3>
+        <h3>🕌 নামাজ ও আমলনামা</h3>
 
-    <p>
-        প্রতিদিনের পাঁচ ওয়াক্ত নামাজ ও অন্যান্য আমলের হিসাব
-        সংরক্ষণ করুন। আগের দিনের রিপোর্টও দেখতে ও সংশোধন করতে পারবেন।
-    </p>
+        <p>
+            প্রতিদিনের পাঁচ ওয়াক্ত নামাজ ও অন্যান্য আমলের হিসাব
+            সংরক্ষণ করুন। আগের দিনের রিপোর্টও দেখতে ও সংশোধন করতে পারবেন।
+        </p>
 
-    <button class="submit"
-        onclick="window.location.href='prayer-tracker.html'">
-        নামাজ ও আমলনামা খুলুন
-    </button>
-</div>
+        <button class="submit"
+            onclick="window.location.href='prayer-tracker.html'">
+            নামাজ ও আমলনামা খুলুন
+        </button>
+    </div>
+
     <div class="card">
         <h3>আমার পেমেন্ট ইতিহাস</h3>
 
@@ -290,7 +316,7 @@ async function loadDashboard() {
     const { data: profile, error: profileError } =
         await db
         .from("profiles")
-        .select("member_id, full_name, phone, email, category, monthly_fee")
+        .select("member_id, full_name, phone, email, category, monthly_fee, role")
         .eq("id", currentUser.id)
         .maybeSingle();
 
@@ -323,7 +349,12 @@ async function loadDashboard() {
     document.getElementById("monthlyFee").textContent =
         profile.monthly_fee ?? 0;
 
-    loadPaymentHistory();
+    // শুধু Admin অ্যাকাউন্টে Control Panel বাটন দেখাবে
+    if (profile.role === "admin") {
+        document.getElementById("adminPanelBtn").style.display = "block";
+    }
+
+    await loadPaymentHistory();
 }
 
 async function loadPaymentHistory() {
@@ -423,8 +454,9 @@ async function submitPayment() {
     document.getElementById("paymentMethod").value = "";
     document.getElementById("transactionId").value = "";
 
-    loadPaymentHistory();
+    await loadPaymentHistory();
 }
+
 async function sendMemberMessage() {
 
     const input = document.getElementById("memberMessage");
@@ -467,6 +499,7 @@ async function sendMemberMessage() {
     input.value = "";
     status.textContent = "আপনার মেসেজ পাঠানো হয়েছে।";
 }
+
 document.getElementById("logoutBtn").addEventListener("click", async function() {
 
     const { error } = await db.auth.signOut();
