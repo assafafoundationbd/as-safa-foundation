@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>নামাজ ও আমলনামা | As-Safa Foundation</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f1f5f2;
+  color:#173c2b;
+}
+header{
+  background:#075b3b;
+  color:white;
+  padding:20px;
+  text-align:center;
+}
+.container{
+  max-width:750px;
+  margin:20px auto;
+  padding:15px;
+}
+.card{
+  background:white;
+  border-radius:12px;
+  padding:18px;
+  margin-bottom:16px;
+  box-shadow:0 2px 8px #0001;
+}
+h2{margin-top:0;color:#075b3b}
+label{display:block;margin:10px 0}
+input[type=date],input[type=text]{
+  width:100%;
+  padding:12px;
+  border:1px solid #ccc;
+  border-radius:7px;
+}
+.prayer{
+  border-bottom:1px solid #eee;
+  padding-bottom:12px;
+  margin-bottom:15px;
+}
+.prayer h3{margin-bottom:8px}
+.options{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:5px;
+}
+.options label{font-size:14px}
+textarea{
+  width:100%;
+  min-height:55px;
+  margin-top:8px;
+  padding:10px;
+  border:1px solid #ccc;
+  border-radius:7px;
+  resize:vertical;
+}
+button{
+  background:#087344;
+  color:white;
+  border:0;
+  border-radius:7px;
+  padding:12px 18px;
+  cursor:pointer;
+  font-size:15px;
+}
+button:disabled{opacity:.6}
+.back{background:#555;text-decoration:none;color:white;
+padding:11px 15px;border-radius:7px;display:inline-block}
+#message{margin-top:12px;font-weight:bold}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2 style="color:white">🕌 নামাজ ও আমলনামা</h2>
+  <p>As-Safa Foundation</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+  <h2>দৈনিক রিপোর্ট</h2>
+  <label>রিপোর্টের তারিখ নির্বাচন করুন</label>
+  <input type="date" id="reportDate">
+</div>
+
+<div class="card">
+  <h2>পাঁচ ওয়াক্ত নামাজ</h2>
+  <div id="prayerFields"></div>
+</div>
+
+<div class="card">
+  <h2>দৈনিক অতিরিক্ত আমল</h2>
+
+  <label>
+    <input type="checkbox" id="quran">
+    কুরআন তিলাওয়াত
+  </label>
+
+  <label>
+    <input type="checkbox" id="nafl">
+    নফল নামাজ
+  </label>
+
+  <label>
+    <input type="checkbox" id="tasbih">
+    তাসবিহ পাঠ
+  </label>
+</div>
+
+<div class="card">
+  <button id="saveBtn" onclick="saveReport()">রিপোর্ট সংরক্ষণ করুন</button>
+  <p id="message"></p>
+</div>
+
+<a href="member-dashboard.html" class="back">← ড্যাশবোর্ডে ফিরে যান</a>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://wcdpahvyswhrftvtfxfa.supabase.co";
+const SUPABASE_KEY = "sb_publishable_acUc2S86snBUt3lt7_YI5Q_wnOO1rno";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const prayers = [
+  {id:"fajr",name:"ফজর"},
+  {id:"zuhr",name:"যোহর"},
+  {id:"asr",name:"আসর"},
+  {id:"maghrib",name:"মাগরিব"},
+  {id:"isha",name:"এশা"}
+];
+
+const statuses = [
+  {value:"qaza",label:"কাজা"},
+  {value:"qaza_ada",label:"কাজা আদায়"},
+  {value:"jamaat",label:"জামাতে আদায়"},
+  {value:"alone",label:"একাকী আদায়"}
+];
+
+const prayerFields = document.getElementById("prayerFields");
+
+prayers.forEach(prayer=>{
+  let html = `
+    <div class="prayer">
+      <h3>${prayer.name}</h3>
+      <div class="options">
+  `;
+
+  statuses.forEach(status=>{
+    html += `
+      <label>
+        <input type="radio"
+          name="${prayer.id}_status"
+          value="${status.value}">
+        ${status.label}
+      </label>
+    `;
+  });
+
+  html += `
+      </div>
+      <textarea id="${prayer.id}_remark"
+        placeholder="মন্তব্য (ঐচ্ছিক)"></textarea>
+    </div>
+  `;
+
+  prayerFields.innerHTML += html;
+});
+
+let currentUser = null;
+
+function localDate(){
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth()+1).padStart(2,"0");
+  const day = String(now.getDate()).padStart(2,"0");
+  return `${year}-${month}-${day}`;
+}
+
+async function initialize(){
+  const {data,error} = await db.auth.getUser();
+
+  if(error || !data.user){
+    window.location.href = "login.html";
+    return;
+  }
+
+  currentUser = data.user;
+
+  const dateInput = document.getElementById("reportDate");
+  dateInput.max = localDate();
+  dateInput.value = localDate();
+
+  dateInput.addEventListener("change",loadReport);
+
+  await loadReport();
+}
+
+async function loadReport(){
+  if(!currentUser) return;
+
+  const date = document.getElementById("reportDate").value;
+  if(!date) return;
+
+  const {data,error} = await db
+    .from("prayer_daily_reports")
+    .select("*")
+    .eq("user_id",currentUser.id)
+    .eq("report_date",date)
+    .maybeSingle();
+
+  if(error){
+    showMessage("রিপোর্ট লোড করা যায়নি: "+error.message,true);
+    return;
+  }
+
+  prayers.forEach(prayer=>{
+    document.querySelectorAll(
+      `input[name="${prayer.id}_status"]`
+    ).forEach(input=>{
+      input.checked = data
+        ? input.value === data[`${prayer.id}_status`]
+        : false;
+    });
+
+    document.getElementById(
+      `${prayer.id}_remark`
+    ).value = data?.[`${prayer.id}_remark`] || "";
+  });
+
+  document.getElementById("quran").checked =
+    data?.quran_recitation || false;
+
+  document.getElementById("nafl").checked =
+    data?.nafl_prayer || false;
+
+  document.getElementById("tasbih").checked =
+    data?.tasbih || false;
+}
+
+async function saveReport(){
+  if(!currentUser) return;
+
+  const date = document.getElementById("reportDate").value;
+
+  if(!date){
+    showMessage("রিপোর্টের তারিখ নির্বাচন করুন।",true);
+    return;
+  }
+
+  if(date > localDate()){
+    showMessage("ভবিষ্যতের তারিখে রিপোর্ট দেওয়া যাবে না।",true);
+    return;
+  }
+
+  const saveBtn = document.getElementById("saveBtn");
+  saveBtn.disabled = true;
+  saveBtn.textContent = "সংরক্ষণ হচ্ছে...";
+
+  const report = {
+    user_id:currentUser.id,
+    report_date:date,
+
+    fajr_status:getStatus("fajr"),
+    fajr_remark:document.getElementById("fajr_remark").value,
+
+    zuhr_status:getStatus("zuhr"),
+    zuhr_remark:document.getElementById("zuhr_remark").value,
+
+    asr_status:getStatus("asr"),
+    asr_remark:document.getElementById("asr_remark").value,
+
+    maghrib_status:getStatus("maghrib"),
+    maghrib_remark:document.getElementById("maghrib_remark").value,
+
+    isha_status:getStatus("isha"),
+    isha_remark:document.getElementById("isha_remark").value,
+
+    quran_recitation:document.getElementById("quran").checked,
+    nafl_prayer:document.getElementById("nafl").checked,
+    tasbih:document.getElementById("tasbih").checked,
+
+    updated_at:new Date().toISOString()
+  };
+
+  const {error} = await db
+    .from("prayer_daily_reports")
+    .upsert(report,{
+      onConflict:"user_id,report_date"
+    });
+
+  if(error){
+    showMessage("সংরক্ষণ হয়নি: "+error.message,true);
+  }else{
+    showMessage("আলহামদুলিল্লাহ! রিপোর্ট সংরক্ষণ হয়েছে।");
+  }
+
+  saveBtn.disabled = false;
+  saveBtn.textContent = "রিপোর্ট সংরক্ষণ করুন";
+}
+
+function getStatus(prayer){
+  const selected = document.querySelector(
+    `input[name="${prayer}_status"]:checked`
+  );
+  return selected ? selected.value : null;
+}
+
+function showMessage(message,error=false){
+  const box = document.getElementById("message");
+  box.textContent = message;
+  box.style.color = error ? "#c62828" : "#087344";
+}
+
+initialize();
+</script>
+
+</body>
+</html>
