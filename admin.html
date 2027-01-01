@@ -39,11 +39,13 @@ tr:nth-child(even){background:#f1f5f2}
 🏠 হোম পেজে ফিরুন
 </a>
 </div>
+
 <div style="text-align:center;margin:12px;">
 <a href="dashboard.html" style="display:inline-block;background:#087b50;color:white;padding:10px 18px;border-radius:7px;text-decoration:none;font-weight:bold;">
 👥 Member Dashboard
 </a>
 </div>
+
 <h3 style="text-align:center">Admin Dashboard</h3>
 
 <div class="card">
@@ -132,6 +134,39 @@ tr:nth-child(even){background:#f1f5f2}
 </tbody>
 </table>
 </div>
+</div>
+
+<!-- নামাজ ও আমলনামা রিপোর্ট ব্যবস্থাপনা -->
+<div class="card" id="prayerReportManagement">
+
+<h2>🕌 নামাজ ও আমলনামা রিপোর্ট ব্যবস্থাপনা</h2>
+
+<label>সদস্যের নাম অথবা Member ID দিয়ে খুঁজুন</label>
+<input
+  type="text"
+  id="prayerMemberSearch"
+  placeholder="নাম অথবা Member ID লিখুন"
+>
+
+<label>রিপোর্টের মাস নির্বাচন করুন</label>
+<input type="month" id="prayerReportMonth">
+
+<button onclick="loadPrayerSubmissions()">
+  রিপোর্ট খুঁজুন
+</button>
+
+<div id="prayerSubmissionList" style="margin-top:15px">
+  রিপোর্ট লোড করার জন্য মাস নির্বাচন করুন।
+</div>
+
+<hr>
+
+<h3>দৈনিক রিপোর্টের বিস্তারিত</h3>
+
+<div id="prayerReportDetails">
+  কোনো রিপোর্ট নির্বাচন করা হয়নি।
+</div>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
